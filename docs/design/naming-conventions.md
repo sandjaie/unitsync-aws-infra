@@ -74,6 +74,12 @@ us-stg-ap-south-1-ecs-service-backend-api-reg-01
 us-stg-ap-south-1-rds-postgres-core-reg-01
 us-stg-ap-south-1-elasticache-valkey-core-reg-01
 us-stg-ap-south-1-sqs-whatsapp-outbound-reg-01
+us-stg-ap-south-1-s3-media-reg-01
+us-stg-ap-south-1-s3-uploads-reg-01
+us-stg-ap-south-1-s3-reports-reg-01
+us-stg-ap-south-1-certificate-api-reg-01
+us-stg-us-east-1-certificate-cac-gbl-01
+us-stg-us-east-1-certificate-docs-gbl-01
 ```
 
 Production examples follow the same shape:
@@ -90,9 +96,10 @@ Globally unique resources also use the `us` prefix:
 
 ```text
 us-tfstate-stg-ap-south-1-reg-01
-us-cac-stg-ap-south-1-gbl-01
-us-platform-stg-ap-south-1-gbl-01
-us-media-stg-ap-south-1-reg-01
+us-stg-ap-south-1-s3-cac-gbl-01
+us-stg-ap-south-1-s3-platform-admin-gbl-01
+us-stg-ap-south-1-s3-docs-gbl-01
+us-stg-ap-south-1-s3-media-reg-01
 ```
 
 ## Resource Vocabulary
@@ -187,17 +194,24 @@ Staging:
 
 ```text
 api.stg.unitsync.one
-cac.stg.unitsync.one
+*.stg.unitsync.one
+greenvalley.stg.unitsync.one
+lakepark.stg.unitsync.one
 platform.stg.unitsync.one
+docs.stg.unitsync.one
 ```
 
 Production:
 
 ```text
 api.unitsync.one
-cac.unitsync.one
+*.app.unitsync.one
+greenvalley.app.unitsync.one
+lakepark.app.unitsync.one
 platform.unitsync.one
+docs.unitsync.one
 ```
 
-The Guard Android app calls the backend API directly and does not need a CloudFront or S3 frontend.
+CAC tenant community slugs are subdomain labels. Reserve platform-owned labels such as `api`, `platform`, `www`, `admin`, `support`, and `status` so they cannot be created as tenant slugs.
 
+The Guard Android app calls the backend API directly and does not need a CloudFront or S3 frontend.

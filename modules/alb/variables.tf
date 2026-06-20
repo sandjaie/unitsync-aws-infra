@@ -39,6 +39,11 @@ variable "api_domain_name" {
   type        = string
 }
 
+variable "certificate_arn" {
+  description = "ACM certificate ARN for the HTTPS listener."
+  type        = string
+}
+
 variable "vpc_id" {
   description = "VPC ID."
   type        = string
@@ -53,4 +58,3 @@ variable "security_group_id" {
   description = "ALB security group ID."
   type        = string
 }
-

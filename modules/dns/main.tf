@@ -5,5 +5,6 @@ locals {
     var.api_domain_name,
     var.cac_domain_name,
     var.admin_domain_name,
+    var.docs_domain_name,
   ]
 }

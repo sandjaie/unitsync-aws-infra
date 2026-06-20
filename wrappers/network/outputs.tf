@@ -13,6 +13,11 @@ output "private_subnet_ids" {
   value       = module.network.private_subnet_ids
 }
 
+output "backend_subnet_ids" {
+  description = "Subnet IDs selected for backend ECS tasks."
+  value       = module.network.backend_subnet_ids
+}
+
 output "alb_sg_id" {
   description = "ALB security group ID."
   value       = module.network.alb_sg_id
@@ -32,4 +37,3 @@ output "redis_sg_id" {
   description = "Redis security group ID."
   value       = module.network.redis_sg_id
 }
-

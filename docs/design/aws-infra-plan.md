@@ -18,6 +18,12 @@
 | Env slugs | `staging` -> `stg`, `production` -> `prod` |
 | Naming | `us-<env>-<region>-<resource>-<purpose>-<scope>-<nn>`; see `docs/design/naming-conventions.md` |
 | Account model | AWS Organizations with management, shared, staging, and production accounts |
+| Staging Fargate placement | Public app subnets with public IPs, ALB-only inbound security group, no NAT Gateway |
+| Production Fargate placement | Private app subnets, no public IPs, NAT Gateway egress by default |
+| DNS ownership | Route 53 hosted zone lives in the shared account; workload stacks output DNS targets |
+| CAC tenancy | CAC is multi-tenant by hostname; tenant communities use wildcard subdomains |
+| Docs site | Docusaurus static build deployed to S3 + CloudFront |
+| CloudFront TLS | ACM certificates for CloudFront live in `us-east-1` |
 | Module style | Small repo-owned atomic modules plus wrapper modules |
 | Apply model | Local applies by an admin operator; CI validates and scans only |
 | Production module source | Git tag by default |
@@ -46,16 +52,20 @@ The wrapper layer is deliberate. Atomic modules stay focused and reusable, while
 ## Stack Order
 
 ```text
-network -> data -> compute -> frontends -> observability
+network -> certificates -> data -> storage -> compute -> frontends -> observability
 ```
 
 | Stack | Wrapper | Atomic modules |
 | --- | --- | --- |
 | `network` | `wrappers/network` | `modules/network` |
+| `certificates` | `wrappers/certificates` | `modules/certificates` |
 | `data` | `wrappers/data` | `modules/rds`, `modules/redis` |
+| `storage` | `wrappers/storage` | `modules/storage` |
 | `compute` | `wrappers/compute` | `modules/ecr`, `modules/sqs`, `modules/secrets`, `modules/alb`, `modules/ecs-service` |
-| `frontends` | `wrappers/frontends` | `modules/cdn-spa` x2, `modules/dns` |
+| `frontends` | `wrappers/frontends` | `modules/cdn-spa` x2 |
 | `observability` | `wrappers/observability` | `modules/observability` |
+
+DNS record creation is intentionally outside the workload `frontends` stack because Route 53 is owned by the shared account. A future shared-account DNS stack should consume `certificates`, `compute`, and `frontends` outputs and publish validation and application records.
 
 ## State Layout
 
@@ -63,26 +73,30 @@ Terragrunt derives state keys from each environment stack path:
 
 ```text
 s3://us-tfstate-stg-ap-south-1-reg-01/staging/network/tofu.tfstate
+s3://us-tfstate-stg-ap-south-1-reg-01/staging/certificates/tofu.tfstate
 s3://us-tfstate-stg-ap-south-1-reg-01/staging/data/tofu.tfstate
+s3://us-tfstate-stg-ap-south-1-reg-01/staging/storage/tofu.tfstate
 s3://us-tfstate-stg-ap-south-1-reg-01/staging/compute/tofu.tfstate
 s3://us-tfstate-stg-ap-south-1-reg-01/staging/frontends/tofu.tfstate
 s3://us-tfstate-stg-ap-south-1-reg-01/staging/observability/tofu.tfstate
 
 s3://us-tfstate-prod-ap-south-1-reg-01/production/network/tofu.tfstate
+s3://us-tfstate-prod-ap-south-1-reg-01/production/certificates/tofu.tfstate
 s3://us-tfstate-prod-ap-south-1-reg-01/production/data/tofu.tfstate
+s3://us-tfstate-prod-ap-south-1-reg-01/production/storage/tofu.tfstate
 s3://us-tfstate-prod-ap-south-1-reg-01/production/compute/tofu.tfstate
 s3://us-tfstate-prod-ap-south-1-reg-01/production/frontends/tofu.tfstate
 s3://us-tfstate-prod-ap-south-1-reg-01/production/observability/tofu.tfstate
 ```
 
-The state bucket is created by `bootstrap/` before environment stacks are initialized.
+The state bucket is created by `bootstrap/` before environment stacks are initialized. The backend uses `use_lockfile = true`, which is OpenTofu S3-native locking. This repo requires OpenTofu `>= 1.10` for state locking and should not be operated with Terraform CLI against the same state.
 
 ## Environment Defaults
 
-| Env | Folder | Slug | CIDR | Module source default |
-| --- | --- | --- | --- | --- |
-| Staging | `envs/staging` | `stg` | `10.10.0.0/16` | local wrappers/modules |
-| Production | `envs/production` | `prod` | `10.20.0.0/16` | git tag |
+| Env | Folder | Slug | CIDR | Backend subnets | Egress | Module source default |
+| --- | --- | --- | --- | --- | --- | --- |
+| Staging | `envs/staging` | `stg` | `10.10.0.0/16` | Public app subnets | Public task IP, no NAT | local wrappers/modules |
+| Production | `envs/production` | `prod` | `10.20.0.0/16` | Private app subnets | NAT Gateway by default | git tag |
 
 Production can be planned against local modules by setting `INFRA_LOCAL_MODULES=true`, but production apply remains blocked by policy until approved.
 
@@ -93,10 +107,10 @@ Current low-traffic estimate:
 | Scenario | Expected monthly cost |
 | --- | ---: |
 | Staging only, no NAT Gateway | `$65-$90` |
-| Production only, no NAT Gateway | `$80-$130` |
-| Staging + production, no NAT Gateway | `$130-$180` |
+| Production only, one NAT Gateway | `$115-$200` |
+| Staging + production, staging public Fargate and production NAT | `$180-$290` |
 
-NAT Gateway is the largest optional cost lever and should not be enabled by default. See `docs/design/aws-cost-plan.md`.
+NAT Gateway is the largest optional cost lever. It is avoided in staging and enabled by default in production because production ECS tasks run privately and the backend must call public third-party APIs. See `docs/design/aws-cost-plan.md`.
 
 ## Account Foundation
 
@@ -111,7 +125,7 @@ UnitSync Production Account
 
 Staging and production should not share an AWS account. This prevents accidental cross-environment access and keeps budgets, state, IAM, quotas, and data isolated.
 
-Initial workload bootstrap creates one state backend per workload account:
+Initial workload bootstrap creates one state backend per workload account. Create the production state backend early even though production resources are not applied yet:
 
 ```text
 us-tfstate-stg-ap-south-1-reg-01
@@ -148,9 +162,10 @@ Pre-commit hooks run:
 4. Migrate bootstrap state into S3 if desired.
 5. Initialize and plan `envs/staging/network`.
 6. Build and apply staging stack by stack.
-7. Tag a stable module release.
-8. Plan production from the tag.
-9. Apply production only after explicit approval.
+7. Bootstrap the production account state bucket.
+8. Tag a stable module release.
+9. Plan production from the tag.
+10. Apply production only after explicit approval.
 
 ## Resource Roadmap
 
@@ -161,6 +176,8 @@ Pre-commit hooks run:
 - internet gateway
 - route tables
 - security groups for ALB, backend, Postgres, and Redis
+- staging: public ECS app subnets without NAT Gateway
+- production: private ECS app subnets with NAT Gateway egress by default
 
 ### Data
 
@@ -178,20 +195,30 @@ Pre-commit hooks run:
 - SSM parameter names for secrets, with values managed manually
 - ALB and target group
 - ECS Fargate cluster, task definition, service, and IAM roles
+- staging ECS tasks use public subnets with public IPs and inbound only from ALB
+- production ECS tasks use private subnets with no public IPs
 
 ### Frontends
 
-- CAC S3 + CloudFront SPA
+- CAC S3 + CloudFront SPA on wildcard tenant hostnames
 - Platform Admin S3 + CloudFront SPA
-- Route 53 records for managed subdomains
+- Docs site S3 + CloudFront static site
+- DNS target outputs for the shared-account Route 53 stack
 - No ownership of the apex marketing records unless explicitly changed later
+
+### Storage
+
+- Media S3 bucket
+- Upload originals S3 bucket
+- Generated reports S3 bucket
+- Bucket encryption, lifecycle rules, and backend IAM permissions
 
 ### Observability
 
 - CloudWatch log groups
 - baseline CloudWatch alarms
 - SNS alert topic
-- alert delivery Lambda placeholders
+- alert delivery Lambda placeholders packaged from repo-owned source files
 - EventBridge schedule for app alert runner
 - SSM parameter names for observability credentials
 

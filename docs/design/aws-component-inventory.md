@@ -13,10 +13,10 @@ The core repo currently has these deployable surfaces:
 | Surface | Repo path | AWS runtime |
 | --- | --- | --- |
 | Backend API | `backend/` | ECS Fargate from ECR image |
-| Community Admin Console / CAC | `community-admin/` | S3 + CloudFront static SPA |
+| Community Admin Console / CAC | `community-admin/` | S3 + CloudFront static SPA with tenant hostnames |
 | Platform Admin | `platform-admin/` | S3 + CloudFront static SPA |
 | Guard | separate native Android app | Direct API calls to ALB/backend |
-| Docs site | `docs-site/` | Not part of day-one AWS app runtime unless explicitly added |
+| Docs site | `docs-site/` | S3 + CloudFront static Docusaurus site |
 
 The Guard PWA path is obsolete for this AWS design. Do not provision Guard S3 buckets or Guard CloudFront distributions.
 
@@ -26,7 +26,7 @@ The Guard PWA path is obsolete for this AWS design. Do not provision Guard S3 bu
 | --- | --- |
 | State backend | S3, KMS |
 | CI identity | IAM OIDC provider, IAM roles |
-| DNS ownership | Route 53 |
+| DNS ownership | Route 53 in the shared account |
 | TLS | ACM in `ap-south-1` for ALB, ACM in `us-east-1` for CloudFront |
 | Audit | CloudTrail |
 | Budgets | AWS Budgets |
@@ -42,14 +42,16 @@ The Guard PWA path is obsolete for this AWS design. Do not provision Guard S3 bu
 | Routing | Route tables |
 | Firewalling | Security groups |
 
-Day-one recommendation:
+Day-one decision:
 
 - Two AZ-ready layout from the start.
 - Public subnets for ALB.
 - Private subnets for RDS and cache.
-- Fargate placement can start public with strict security groups to avoid NAT cost, or private if the budget accepts NAT Gateway or VPC endpoints.
+- Staging ECS Fargate tasks run in public app subnets with public IPs to avoid NAT Gateway cost.
+- Production ECS Fargate tasks run in private app subnets with no public IPs.
+- Production uses NAT Gateway egress by default because the backend needs AWS service access and public third-party APIs.
 
-The final public/private Fargate choice should be made before implementing `modules/network` because it changes route tables and endpoint needs.
+Private Fargate without NAT would require VPC endpoints for ECR API, ECR Docker, S3, SSM, CloudWatch Logs, and SQS. That endpoint bundle can cost more than one NAT Gateway and still does not cover public third-party APIs, so it is not the default.
 
 ## Backend Compute
 
@@ -117,14 +119,30 @@ This should be decided before implementing `modules/redis`.
 | CDN/TLS | CloudFront |
 | Private origin access | CloudFront OAC |
 | SPA routing | CloudFront Function or custom error responses |
-| DNS | Route 53 |
+| DNS target outputs | Consumed by shared-account Route 53 stack |
 
 Day-one distributions:
 
-- CAC: `cac.stg.unitsync.one`, `cac.unitsync.one`.
+- CAC wildcard tenants: `*.stg.unitsync.one`, `*.app.unitsync.one`.
 - Platform Admin: `platform.stg.unitsync.one`, `platform.unitsync.one`.
+- Docs site: `docs.stg.unitsync.one`, `docs.unitsync.one`.
 
 CloudFront ACM certificates must be created in `us-east-1`.
+
+Route 53 records should not be created by workload-account frontend stacks. Keep hosted zone ownership in the shared account, then publish records through a shared-account DNS stack or explicit cross-account delegation.
+
+CAC tenancy rules:
+
+- Tenant community slugs become hostnames, for example `greenvalley.stg.unitsync.one` and `lakepark.stg.unitsync.one`.
+- `api`, `platform`, `www`, and other platform-owned names are reserved and cannot be tenant slugs.
+- The CAC frontend reads the request hostname and the backend resolves that hostname to the tenant/community.
+- Wildcard CloudFront aliases and wildcard ACM certificates must be checked for conflicts before apply.
+
+Docs site decision:
+
+- `~/dev/unitsync/docs-site` is Docusaurus and builds static files into `docs-site/build`.
+- Runtime should be S3 + CloudFront with OAC, not ECS Fargate.
+- A container image can be used as a CI build image if desired, but the published runtime artifact is the static `build/` directory synced to S3.
 
 ## Storage
 
@@ -143,6 +161,8 @@ us-<env>-ap-south-1-s3-media-reg-01
 us-<env>-ap-south-1-s3-uploads-reg-01
 us-<env>-ap-south-1-s3-reports-reg-01
 ```
+
+Storage is a first-deploy dependency for the backend. Apply `storage` before `compute` so the ECS task definition and IAM policy can reference these buckets.
 
 ## Queueing
 
@@ -199,6 +219,12 @@ Baseline alarms:
 - RDS connections high.
 - Queue DLQ has messages.
 
+Lambda packaging decision:
+
+- Keep the Discord alert bridge and log forwarder as small repo-owned source directories under the observability module.
+- Package those sources with IaC, for example using `archive_file`, instead of inline Lambda strings.
+- If the alert logic grows into application code, move it to the core repo and deploy it as an external artifact.
+
 ## CI/CD
 
 | Need | Tool/service |
@@ -229,13 +255,16 @@ Use current/latest major versions where practical, but pin exact versions in loc
 ## Implementation Order
 
 1. Account foundation.
-2. Bootstrap state and CI roles.
+2. Bootstrap state and CI roles for staging and production accounts.
 3. Naming helper locals.
-4. Network module.
-5. Data modules.
-6. Compute modules.
-7. Frontend modules.
-8. Observability modules.
-9. Staging apply and smoke test.
-10. Production plan from git tag.
-11. Production apply only after explicit approval.
+4. Network module with staging public-Fargate and production private-Fargate contracts.
+5. Certificates module with `ap-south-1` ALB certs and `us-east-1` CloudFront certs.
+6. Data modules.
+7. Storage module.
+8. Compute modules.
+9. Frontend modules.
+10. Shared-account DNS module or cross-account DNS workflow.
+11. Observability modules.
+12. Staging apply and smoke test.
+13. Production plan from git tag.
+14. Production apply only after explicit approval.

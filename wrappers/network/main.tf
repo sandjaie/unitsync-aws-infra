@@ -10,4 +10,9 @@ module "network" {
   tags           = var.tags
   cidr_block     = var.cidr_block
   az_count       = var.az_count
+
+  fargate_subnet_tier   = var.fargate_subnet_tier
+  enable_nat_gateway    = var.enable_nat_gateway
+  enable_vpc_endpoints  = var.enable_vpc_endpoints
+  vpc_endpoint_services = var.vpc_endpoint_services
 }

@@ -22,4 +22,7 @@ locals {
     postgres = "${var.name_prefix}-sec-grp-rds-postgres-reg-01"
     cache    = "${var.name_prefix}-sec-grp-cache-core-reg-01"
   }
+
+  backend_subnet_tier = var.fargate_subnet_tier
+  egress_mode         = var.enable_nat_gateway ? "nat-gateway" : var.enable_vpc_endpoints ? "vpc-endpoints" : "public-ip"
 }

@@ -45,12 +45,17 @@ variable "api_domain_name" {
 }
 
 variable "cac_domain_name" {
-  description = "CAC frontend DNS name."
+  description = "Wildcard CAC tenant DNS name."
   type        = string
 }
 
 variable "admin_domain_name" {
   description = "Platform admin frontend DNS name."
+  type        = string
+}
+
+variable "docs_domain_name" {
+  description = "Docs site DNS name."
   type        = string
 }
 
@@ -74,3 +79,7 @@ variable "admin_cf_domain" {
   type        = string
 }
 
+variable "docs_cf_domain" {
+  description = "Docs site CloudFront domain name."
+  type        = string
+}

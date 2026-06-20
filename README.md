@@ -19,6 +19,8 @@ Current intent:
 - [AWS account foundation](docs/design/aws-account-foundation.md)
 - [AWS component inventory](docs/design/aws-component-inventory.md)
 - [AWS cost plan](docs/design/aws-cost-plan.md)
+- [AWS architecture implementation guide](docs/guides/aws-architecture-implementation-guide.md)
+- [Docs site AWS implementation guide](docs/guides/docs-site-aws-implementation-guide.md)
 
 ## Toolchain
 
@@ -48,18 +50,27 @@ root.hcl                # shared Terragrunt backend/provider/version generation
 Environment stack order:
 
 ```text
-network -> data -> compute -> frontends -> observability
+network -> certificates -> data -> storage -> compute -> frontends -> observability
 ```
 
 Each stack gets a separate state object:
 
 ```text
 s3://us-tfstate-stg-ap-south-1-reg-01/staging/network/tofu.tfstate
+s3://us-tfstate-stg-ap-south-1-reg-01/staging/certificates/tofu.tfstate
 s3://us-tfstate-stg-ap-south-1-reg-01/staging/data/tofu.tfstate
+s3://us-tfstate-stg-ap-south-1-reg-01/staging/storage/tofu.tfstate
 s3://us-tfstate-stg-ap-south-1-reg-01/staging/compute/tofu.tfstate
 s3://us-tfstate-stg-ap-south-1-reg-01/staging/frontends/tofu.tfstate
 s3://us-tfstate-stg-ap-south-1-reg-01/staging/observability/tofu.tfstate
+
 s3://us-tfstate-prod-ap-south-1-reg-01/production/network/tofu.tfstate
+s3://us-tfstate-prod-ap-south-1-reg-01/production/certificates/tofu.tfstate
+s3://us-tfstate-prod-ap-south-1-reg-01/production/data/tofu.tfstate
+s3://us-tfstate-prod-ap-south-1-reg-01/production/storage/tofu.tfstate
+s3://us-tfstate-prod-ap-south-1-reg-01/production/compute/tofu.tfstate
+s3://us-tfstate-prod-ap-south-1-reg-01/production/frontends/tofu.tfstate
+s3://us-tfstate-prod-ap-south-1-reg-01/production/observability/tofu.tfstate
 ```
 
 ## Local Development
@@ -88,9 +99,11 @@ Bootstrap is separate because the state bucket must exist before normal Terragru
 ```bash
 cd bootstrap
 tofu init
-tofu plan
-tofu apply
+tofu plan -var-file=staging.tfvars.example
+tofu apply -var-file=staging.tfvars.example
 ```
+
+Run the same bootstrap flow with `production.tfvars.example` in the production account before production planning. The Terragrunt backend uses OpenTofu S3-native lockfiles, so use OpenTofu `>= 1.10`; do not operate this state with Terraform CLI.
 
 ## Pre-Commit
 

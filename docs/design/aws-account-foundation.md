@@ -53,7 +53,7 @@ No application workloads should run in the management account.
 
 ## Bootstrap Per Account
 
-Each workload account should have its own state backend resources:
+Each workload account should have its own state backend resources. Bootstrap production early even if production workload resources are not applied yet:
 
 ```text
 us-tfstate-stg-ap-south-1-reg-01
@@ -77,6 +77,17 @@ us-prod-ap-south-1-iam-role-ci-plan-reg-01
 ```
 
 Production should not get a CI apply role during the initial build. Production applies remain local, manual, and explicit.
+
+## DNS Ownership
+
+The primary hosted zone belongs in the shared account. Workload accounts should create ALB and CloudFront resources and output their DNS targets, but they should not mutate the shared hosted zone directly.
+
+Recommended flow:
+
+1. Workload account stack creates ALB or CloudFront.
+2. Workload account stack outputs the target name and hosted zone ID where applicable.
+3. Shared-account DNS stack publishes `api`, `cac`, and `platform` records.
+4. If subdomain delegation is preferred later, delegate `stg.unitsync.one` to the staging account explicitly and document the NS records.
 
 ## CLI Profile Convention
 

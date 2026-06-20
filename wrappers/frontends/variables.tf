@@ -40,7 +40,7 @@ variable "domain_name" {
 }
 
 variable "cac_domain_name" {
-  description = "CAC frontend DNS name."
+  description = "Wildcard CAC tenant DNS name."
   type        = string
 }
 
@@ -49,18 +49,22 @@ variable "admin_domain_name" {
   type        = string
 }
 
-variable "api_domain_name" {
-  description = "API DNS name."
+variable "docs_domain_name" {
+  description = "Docs site DNS name."
   type        = string
 }
 
-variable "alb_dns_name" {
-  description = "ALB DNS name."
+variable "cac_certificate_arn" {
+  description = "ACM certificate ARN in us-east-1 for the CAC CloudFront distribution."
   type        = string
 }
 
-variable "alb_zone_id" {
-  description = "ALB Route 53 zone ID."
+variable "admin_certificate_arn" {
+  description = "ACM certificate ARN in us-east-1 for the Platform Admin CloudFront distribution."
   type        = string
 }
 
+variable "docs_certificate_arn" {
+  description = "ACM certificate ARN in us-east-1 for the docs CloudFront distribution."
+  type        = string
+}

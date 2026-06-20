@@ -1,0 +1,2 @@
+env_slug          = "prod"
+state_bucket_name = "us-tfstate-prod-ap-south-1-reg-01"

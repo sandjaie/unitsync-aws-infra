@@ -12,13 +12,27 @@ locals {
   # Production should use immutable git tags. Do not apply production until this is intentionally promoted.
   use_local_modules_default = false
 
-  domain_name       = "unitsync.one"
-  api_domain_name   = "api.unitsync.one"
-  cac_domain_name   = "cac.unitsync.one"
+  domain_name     = "unitsync.one"
+  api_domain_name = "api.unitsync.one"
+  # CAC is multi-tenant. Tenant communities use hostnames such as
+  # greenvalley.app.unitsync.one and lakepark.app.unitsync.one.
+  cac_domain_name   = "*.app.unitsync.one"
   admin_domain_name = "platform.unitsync.one"
+  docs_domain_name  = "docs.unitsync.one"
 
   network_cidr = "10.20.0.0/16"
   az_count     = 2
+
+  # Production keeps ECS tasks in private app subnets. NAT is the default
+  # egress choice because the backend also calls public third-party APIs.
+  fargate_subnet_tier      = "private"
+  fargate_assign_public_ip = false
+  enable_nat_gateway       = true
+  enable_vpc_endpoints     = false
+  vpc_endpoint_services    = []
+
+  cloudfront_certificate_region = "us-east-1"
+  alb_certificate_region        = local.aws_region
 
   extra_tags = {
     Environment = local.env

@@ -13,6 +13,11 @@ output "private_subnet_ids" {
   value       = []
 }
 
+output "backend_subnet_ids" {
+  description = "Subnet IDs selected for backend ECS tasks."
+  value       = []
+}
+
 output "alb_sg_id" {
   description = "ALB security group ID."
   value       = null
@@ -32,4 +37,3 @@ output "redis_sg_id" {
   description = "Redis security group ID."
   value       = null
 }
-

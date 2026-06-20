@@ -49,9 +49,14 @@ variable "public_subnet_ids" {
   type        = list(string)
 }
 
-variable "private_subnet_ids" {
-  description = "Private subnet IDs for ECS tasks."
+variable "backend_subnet_ids" {
+  description = "Subnet IDs for ECS tasks."
   type        = list(string)
+}
+
+variable "fargate_assign_public_ip" {
+  description = "Whether ECS Fargate tasks should receive public IP addresses."
+  type        = bool
 }
 
 variable "alb_sg_id" {
@@ -61,6 +66,11 @@ variable "alb_sg_id" {
 
 variable "backend_sg_id" {
   description = "Backend service security group ID."
+  type        = string
+}
+
+variable "api_certificate_arn" {
+  description = "ACM certificate ARN for the API ALB listener."
   type        = string
 }
 
@@ -74,3 +84,17 @@ variable "redis_endpoint" {
   type        = string
 }
 
+variable "media_bucket_name" {
+  description = "S3 bucket name for media objects."
+  type        = string
+}
+
+variable "uploads_bucket_name" {
+  description = "S3 bucket name for bulk upload objects."
+  type        = string
+}
+
+variable "reports_bucket_name" {
+  description = "S3 bucket name for generated reports."
+  type        = string
+}

@@ -40,7 +40,11 @@ variable "app_name" {
 }
 
 variable "domain_name" {
-  description = "SPA DNS name."
+  description = "SPA DNS name. CAC uses a wildcard tenant domain."
   type        = string
 }
 
+variable "certificate_arn" {
+  description = "ACM certificate ARN in us-east-1 for the CloudFront distribution."
+  type        = string
+}

@@ -13,18 +13,20 @@ Day-one intent:
 
 - Apply `staging` first.
 - Keep `production` fully scaffolded in code but not applied.
-- Avoid NAT Gateway unless the private-subnet design requires it.
+- Avoid NAT Gateway in staging by running Fargate tasks in public app subnets with ALB-only inbound access.
+- Use NAT Gateway by default in production because production Fargate tasks run in private app subnets.
 - Keep traffic assumptions low until real usage data exists.
 
 Expected monthly budget:
 
 | Scenario | Expected monthly cost |
 | --- | ---: |
-| Staging only, low traffic, no NAT Gateway | `$65-$90` |
-| Production only, low traffic, no NAT Gateway | `$80-$130` |
-| Staging + production, low traffic, no NAT Gateway | `$130-$180` |
+| Staging only, low traffic, public Fargate, no NAT Gateway | `$65-$90` |
+| Production only, low traffic, private Fargate, one NAT Gateway | `$115-$200` |
+| Staging + production, staging public Fargate and production NAT | `$180-$290` |
 | Add one NAT Gateway per environment | add roughly `$35-$70` per env |
 | Add two NAT Gateways per environment | add roughly `$70-$140` per env |
+| Private Fargate with endpoint bundle | roughly `$70-$100` per env for common endpoints |
 
 Recommended budgets:
 
@@ -45,10 +47,10 @@ Assumptions:
 - One ALB.
 - One RDS PostgreSQL micro instance with 20 GB storage.
 - One ElastiCache Valkey/Redis micro node.
-- CAC and Platform Admin served from S3 + CloudFront.
+- Multi-tenant CAC, Platform Admin, and docs site served from S3 + CloudFront.
 - Low CloudFront/S3/SQS/ECR usage.
 - CloudWatch logs retained for a short period.
-- No NAT Gateway.
+- No NAT Gateway. Backend Fargate tasks run in public app subnets with a security group that only allows inbound traffic from the ALB.
 
 | Component | Monthly estimate | Notes |
 | --- | ---: | --- |
@@ -58,7 +60,7 @@ Assumptions:
 | ElastiCache Valkey/Redis | `$14-$20` | One micro node |
 | CloudWatch logs and alarms | `$2-$8` | Depends on log volume and alarm count |
 | S3 buckets | `$1-$5` | Media, uploads, reports, SPA origins, low storage |
-| CloudFront | `$0-$5` | Low traffic; free tier may reduce this |
+| CloudFront | `$0-$5` | CAC, platform admin, docs site; low traffic may stay near free/low tiers |
 | SQS + DLQ | `<$1` | WhatsApp outbound queue usage should be tiny initially |
 | ECR | `<$1` | Small image repository |
 | Route 53 hosted zone | `$0.50` | One hosted zone |
@@ -74,12 +76,12 @@ $65-$90/month
 
 ## Production Estimate
 
-Production should use the same component shape, but production traffic, backup retention, log volume, and data growth will usually be higher.
+Production uses the same application component shape, but ECS tasks run in private app subnets and NAT Gateway egress is enabled by default. Production traffic, backup retention, log volume, and data growth will usually be higher.
 
-Expected low-traffic production total:
+Expected low-traffic production total with one NAT Gateway:
 
 ```text
-$80-$130/month
+$115-$200/month
 ```
 
 Production should not be applied until staging has been smoke-tested and the production apply checklist is approved.
@@ -122,14 +124,17 @@ one NAT Gateway per env = +~$35-$70/month
 two NAT Gateways per env = +~$70-$140/month
 ```
 
-For day-one staging, prefer avoiding NAT Gateway unless the security posture explicitly requires private-only Fargate. If private Fargate is required, compare NAT Gateway against VPC endpoints for ECR, SSM, CloudWatch Logs, S3, and SQS.
+For day-one staging, avoid NAT Gateway by placing Fargate tasks in public app subnets with public IPs and strict security groups.
+
+For production, use private Fargate plus NAT Gateway by default. Private Fargate without NAT requires endpoints for ECR API, ECR Docker, S3, SSM, CloudWatch Logs, and SQS. Ten endpoints across staging and production can cost roughly `$70-$100/month`, which is often more than one NAT Gateway and still does not cover public third-party APIs such as Meta WhatsApp, payment providers, Sentry, or similar services.
 
 ## Cost Control Rules
 
 Day-one rules:
 
 - Do not apply production until explicitly approved.
-- Do not create NAT Gateway by default.
+- Do not create NAT Gateway in staging by default.
+- Use one NAT Gateway in production unless a later production review chooses per-AZ NAT or endpoint-only egress.
 - Use one ECS backend task initially.
 - Keep RDS and cache at micro/small baseline sizes.
 - Keep CloudWatch log retention short in staging.
@@ -165,4 +170,3 @@ Primary pricing references:
 - AWS CloudFront pricing: https://aws.amazon.com/cloudfront/pricing/
 - AWS Route 53 pricing: https://aws.amazon.com/route53/pricing/
 - AWS NAT Gateway pricing: https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-pricing.html
-

@@ -44,3 +44,28 @@ variable "az_count" {
   type        = number
 }
 
+variable "fargate_subnet_tier" {
+  description = "Subnet tier used by ECS Fargate tasks: public for staging, private for production."
+  type        = string
+
+  validation {
+    condition     = contains(["public", "private"], var.fargate_subnet_tier)
+    error_message = "fargate_subnet_tier must be either public or private."
+  }
+}
+
+variable "enable_nat_gateway" {
+  description = "Whether the network stack should create NAT Gateway egress."
+  type        = bool
+}
+
+variable "enable_vpc_endpoints" {
+  description = "Whether the network stack should create interface/gateway endpoints for private egress."
+  type        = bool
+}
+
+variable "vpc_endpoint_services" {
+  description = "AWS service short names for VPC endpoints, for example ecr.api, ecr.dkr, logs, ssm, sqs, and s3."
+  type        = list(string)
+  default     = []
+}
