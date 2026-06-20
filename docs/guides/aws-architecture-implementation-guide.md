@@ -18,17 +18,24 @@ Production infrastructure is scaffolded from day one, but production workload re
 | State backend | S3, KMS, GitHub OIDC | `bootstrap/` |
 | Network | VPC, subnets, route tables, IGW, NAT for prod, security groups | `network` |
 | Certificates | ACM in `ap-south-1`, ACM in `us-east-1` | `certificates` |
-| Data | RDS PostgreSQL, ElastiCache Valkey/Redis | `data` |
+| Data | RDS PostgreSQL | `postgres` |
+| Cache | ElastiCache Valkey/Redis | `cache` |
 | Object storage | S3 media/uploads/reports buckets | `storage` |
-| Backend runtime | ECR, ECS Fargate, ALB, SQS, SSM parameters, IAM | `compute` |
-| Frontends | S3, CloudFront, OAC | `frontends` |
+| Container registry | ECR | `shared/registry` |
+| Queueing | SQS, DLQ | `messaging` |
+| App config | SSM parameter slots | `app-config` |
+| API ingress | ALB, target group | `ingress` |
+| Backend runtime | ECS Fargate, IAM | `backend-service` |
+| CAC frontend | S3, CloudFront, OAC | `frontend-cac` |
+| Platform frontend | S3, CloudFront, OAC | `frontend-platform` |
+| Docs frontend | S3, CloudFront, OAC | `frontend-docs` |
 | DNS | Route 53 in shared account | shared-account DNS stack/manual until automated |
 | Observability | CloudWatch, SNS, EventBridge, Lambda placeholders | `observability` |
 
 Stack order:
 
 ```text
-network -> certificates -> data -> storage -> compute -> frontends -> observability
+shared/registry -> network -> certificates -> postgres -> cache -> storage -> messaging -> app-config -> ingress -> backend-service -> frontend-cac -> frontend-platform -> frontend-docs -> observability
 ```
 
 Domain model:
@@ -96,7 +103,7 @@ Responsibilities:
 | Account | Responsibility |
 | --- | --- |
 | Management | AWS Organizations, billing, IAM Identity Center |
-| Shared | Route 53 hosted zone, future central audit/log archive |
+| Shared | Route 53 hosted zone, shared ECR repository, future central audit/log archive |
 | Staging | All `stg` workload resources and staging state |
 | Production | All `prod` workload resources and production state |
 
@@ -181,7 +188,7 @@ Do not start the `certificates` apply until this phase is complete. ACM DNS vali
 
 ## Phase 3: Bootstrap State Backends
 
-Goal: create the S3 state bucket and KMS key in each workload account.
+Goal: create the S3 state bucket and KMS key in each infrastructure account.
 
 This phase uses local OpenTofu state because the remote backend does not exist yet.
 
@@ -193,6 +200,16 @@ export AWS_PROFILE=unitsync-stg-admin
 tofu init
 tofu plan -var-file=staging.tfvars.example
 tofu apply -var-file=staging.tfvars.example
+```
+
+Bootstrap shared before any workload backend service depends on ECR:
+
+```bash
+cd /Users/sandjaieravi/infra/unitsync-aws-infra/bootstrap
+export AWS_PROFILE=unitsync-shared-admin
+tofu init
+tofu plan -var-file=shared.tfvars.example
+tofu apply -var-file=shared.tfvars.example
 ```
 
 Bootstrap production state early, but do not apply production workloads:
@@ -208,6 +225,7 @@ tofu apply -var-file=production.tfvars.example
 Expected state buckets:
 
 ```text
+us-tfstate-shared-ap-south-1-reg-01
 us-tfstate-stg-ap-south-1-reg-01
 us-tfstate-prod-ap-south-1-reg-01
 ```
@@ -250,7 +268,7 @@ Implementation note:
 
 - Replace placeholder `null` and `[]` outputs at the same time as resources are added.
 - Downstream stacks require real `vpc_id`, subnet IDs, and security group IDs.
-- Do not implement network resources first and leave outputs for later; `data`, `compute`, and `observability` depend on those outputs.
+- Do not implement network resources first and leave outputs for later; `postgres`, `cache`, `ingress`, `backend-service`, and `observability` depend on those outputs.
 
 Staging decisions:
 
@@ -310,8 +328,8 @@ Implementation scope for `modules/certificates`:
 Implementation note:
 
 - Replace placeholder ARN outputs at the same time as ACM resources are added.
-- `compute` depends on the API certificate ARN.
-- `frontends` depends on CAC, Platform Admin, and Docs certificate ARNs.
+- `ingress` depends on the API certificate ARN.
+- `frontend-cac`, `frontend-platform`, and `frontend-docs` depend on CloudFront certificate ARNs.
 - The `aws.cloudfront` provider alias lives in `wrappers/certificates/provider_cloudfront.tf`.
 - Do not name this file `provider.tf`; root Terragrunt generates the default provider at that path.
 
@@ -352,7 +370,7 @@ Gate:
 - API certificate is in `ap-south-1`.
 - Certificate validation records are controlled by shared DNS.
 
-## Phase 6: Implement and Apply `data`
+## Phase 6: Implement and Apply `postgres`
 
 Goal: create stateful backend dependencies.
 
@@ -373,17 +391,10 @@ Implementation note:
 - Use `prevent_destroy` and/or RDS deletion protection for production stateful resources.
 - Review every production data plan for replacement before apply.
 
-ElastiCache:
-
-- Valkey preferred if compatible.
-- Redis OSS 7.x fallback.
-- Private subnet group.
-- Encryption in transit and at rest if supported by selected engine/class.
-
 Plan and apply staging:
 
 ```bash
-cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/data
+cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/postgres
 export AWS_PROFILE=unitsync-stg-admin
 terragrunt init
 terragrunt plan
@@ -393,7 +404,7 @@ terragrunt apply
 Production plan only:
 
 ```bash
-cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/production/data
+cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/production/postgres
 export AWS_PROFILE=unitsync-prod-admin
 INFRA_LOCAL_MODULES=true terragrunt plan
 ```
@@ -401,12 +412,46 @@ INFRA_LOCAL_MODULES=true terragrunt plan
 Gate:
 
 - RDS endpoint output exists.
-- Redis endpoint output exists.
-- Neither database nor cache is publicly accessible.
+- Database is not publicly accessible.
 - Backups are enabled.
 - Production remains unapplied.
 
-## Phase 7: Implement and Apply `storage`
+## Phase 7: Implement and Apply `cache`
+
+Goal: create the backend cache without coupling it to Postgres state.
+
+Implementation scope:
+
+- ElastiCache Valkey preferred if compatible.
+- Redis OSS 7.x fallback.
+- Private subnet group.
+- Encryption in transit and at rest if supported by selected engine/class.
+
+Plan and apply staging:
+
+```bash
+cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/cache
+export AWS_PROFILE=unitsync-stg-admin
+terragrunt init
+terragrunt plan
+terragrunt apply
+```
+
+Production plan only:
+
+```bash
+cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/production/cache
+export AWS_PROFILE=unitsync-prod-admin
+INFRA_LOCAL_MODULES=true terragrunt plan
+```
+
+Gate:
+
+- Redis/Valkey endpoint output exists.
+- Cache is not publicly accessible.
+- Production remains unapplied.
+
+## Phase 8: Implement and Apply `storage`
 
 Goal: create app object buckets used by the backend.
 
@@ -450,9 +495,37 @@ Gate:
 - Buckets are private.
 - Encryption is enabled.
 - Lifecycle rules exist.
-- Outputs are available to `compute`.
+- Outputs are available to `backend-service`.
 
-## Phase 8: Prepare Backend Artifact
+## Phase 9: Implement and Apply Shared `registry`
+
+Goal: create one shared ECR repository before building and pushing the backend image.
+
+Implementation scope:
+
+- ECR backend repository.
+- Image scanning configuration.
+- Lifecycle policy for untagged/old images.
+- Repository policy or IAM access for staging and production ECS task execution roles.
+- `envs/shared/env.hcl` owns `ecr_pull_account_ids`; fill it with staging and production AWS account IDs after account creation.
+
+Apply shared registry:
+
+```bash
+cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/shared/registry
+export AWS_PROFILE=unitsync-shared-admin
+terragrunt init
+terragrunt plan
+terragrunt apply
+```
+
+Gate:
+
+- Shared ECR repository URL output exists.
+- Backend image push permissions are ready.
+- Staging and production pull permissions are represented in the repository policy plan.
+
+## Phase 10: Prepare Backend Artifact
 
 Goal: publish the backend container image before ECS service creation.
 
@@ -461,15 +534,9 @@ This happens in the core repo, not the infra repo.
 Expected flow:
 
 1. Build backend Docker image from `~/dev/unitsync/backend`.
-2. Push image to the ECR repository created by `compute`.
+2. Push image to the ECR repository created by `shared/registry`.
 3. Tag image with immutable version or git SHA.
-4. Pass image tag/digest to ECS task definition variables when compute module is implemented.
-
-Early scaffold note:
-
-- `compute` currently owns ECR and ECS together.
-- During first implementation, ECR may need to be created before ECS can fully deploy.
-- If needed, split ECR into its own stack later; for now, keep the wrapper contract and use staged applies carefully.
+4. Pass image tag/digest to ECS task definition variables when `backend-service` is implemented.
 
 Gate:
 
@@ -477,24 +544,96 @@ Gate:
 - Image architecture matches ECS task architecture.
 - `/healthz` works inside the container.
 
-## Phase 9: Implement and Apply `compute`
+## Phase 11: Implement and Apply `messaging`
 
-Goal: create backend runtime, queueing, secrets slots, and public API ingress.
+Goal: create queues independently from the backend service.
 
 Implementation scope:
 
-- ECR backend repository.
 - SQS WhatsApp outbound queue.
 - SQS DLQ.
-- SSM parameter slots for secrets and runtime config.
+- Redrive policy.
+- Queue encryption if a customer-managed key is selected.
+
+Apply staging:
+
+```bash
+cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/messaging
+export AWS_PROFILE=unitsync-stg-admin
+terragrunt init
+terragrunt plan
+terragrunt apply
+```
+
+Gate:
+
+- Queue URL output exists.
+- DLQ exists.
+
+## Phase 12: Implement and Apply `app-config`
+
+Goal: create SSM parameter slots independently from ECS service deploys.
+
+Implementation scope:
+
+- SSM parameter names for backend secrets/config.
+- Descriptions and tags.
+- Values are set manually and ignored by IaC after creation.
+
+Apply staging:
+
+```bash
+cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/app-config
+export AWS_PROFILE=unitsync-stg-admin
+terragrunt init
+terragrunt plan
+terragrunt apply
+```
+
+Gate:
+
+- Parameter prefix output exists.
+- Secret values are not committed to IaC.
+
+## Phase 13: Implement and Apply `ingress`
+
+Goal: create ALB ingress independently from ECS service changes.
+
+Implementation scope:
+
 - ALB.
 - HTTPS listener.
 - Target group.
+- ALB security group is supplied by `network`.
+
+Apply staging:
+
+```bash
+cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/ingress
+export AWS_PROFILE=unitsync-stg-admin
+terragrunt init
+terragrunt plan
+terragrunt apply
+```
+
+Gate:
+
+- ALB is active.
+- Target group ARN output exists.
+- ALB DNS name and zone ID outputs exist for shared DNS.
+
+## Phase 14: Implement and Apply `backend-service`
+
+Goal: create the backend runtime and wire it to independently managed ingress, registry, messaging, app-config, data, cache, and storage outputs.
+
+Implementation scope:
+
 - ECS cluster.
 - ECS task definition.
 - ECS service.
 - Task execution role.
 - Task role with least-privilege access to S3, SQS, SSM, logs, RDS, and Redis.
+- Runtime consumes `repository_url`, `queue_url`, `queue_arn`, `parameter_prefix`, database endpoint, Redis endpoint, bucket names, and target group ARN from upstream stacks.
 
 Staging Fargate network:
 
@@ -507,7 +646,7 @@ inbound            = ALB security group only
 Apply staging:
 
 ```bash
-cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/compute
+cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/backend-service
 export AWS_PROFILE=unitsync-stg-admin
 terragrunt init
 terragrunt plan
@@ -516,21 +655,18 @@ terragrunt apply
 
 Gate:
 
-- ALB is active.
 - ECS service reaches steady state.
 - `/healthz` returns success through the ALB.
-- SQS queue and DLQ exist.
-- SSM parameter names exist, but real secret values are set manually.
 
-## Phase 10: Implement and Apply `frontends`
+## Phase 15: Implement and Apply Frontend Units
 
 Goal: create CloudFront/S3 runtime for CAC, Platform Admin, and Docs.
 
 Implementation scope:
 
-- CAC S3 bucket and CloudFront distribution.
-- Platform Admin S3 bucket and CloudFront distribution.
-- Docs S3 bucket and CloudFront distribution.
+- CAC S3 bucket and CloudFront distribution in `frontend-cac`.
+- Platform Admin S3 bucket and CloudFront distribution in `frontend-platform`.
+- Docs S3 bucket and CloudFront distribution in `frontend-docs`.
 - CloudFront OAC.
 - Private S3 bucket policies allowing CloudFront only.
 - SPA fallback handling for CAC and Platform Admin.
@@ -540,7 +676,18 @@ Implementation scope:
 Apply staging:
 
 ```bash
-cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/frontends
+cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/frontend-cac
+export AWS_PROFILE=unitsync-stg-admin
+terragrunt init
+terragrunt plan
+terragrunt apply
+
+cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/frontend-platform
+terragrunt init
+terragrunt plan
+terragrunt apply
+
+cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/frontend-docs
 export AWS_PROFILE=unitsync-stg-admin
 terragrunt init
 terragrunt plan
@@ -560,12 +707,12 @@ Equivalent CAC and Platform Admin deploy workflows should build their static art
 
 Gate:
 
-- CloudFront distributions are deployed.
+- Required CloudFront distributions are deployed.
 - S3 buckets are private.
 - Docs loads at CloudFront domain before DNS alias is published.
 - CAC and Platform Admin static assets load from CloudFront.
 
-## Phase 11: Publish Shared DNS Records
+## Phase 16: Publish Shared DNS Records
 
 Goal: connect public DNS names to ALB and CloudFront.
 
@@ -600,7 +747,7 @@ Gate:
 - CloudFront domain conflict checks are clear.
 - TLS certificates match the requested hostnames.
 
-## Phase 12: Implement and Apply `observability`
+## Phase 17: Implement and Apply `observability`
 
 Goal: create the minimum operational visibility for staging.
 
@@ -634,7 +781,7 @@ Gate:
 - Alert topic exists.
 - A test alarm can notify the chosen destination.
 
-## Phase 13: Staging Smoke Test
+## Phase 18: Staging Smoke Test
 
 Goal: prove the complete staging system works before production planning.
 
@@ -664,7 +811,7 @@ Gate:
 - No public access exists to private buckets or databases.
 - Security groups have expected sources only.
 
-## Phase 14: Production Readiness Review
+## Phase 19: Production Readiness Review
 
 Goal: prepare production without accidentally applying it.
 
@@ -676,10 +823,11 @@ Checklist:
 4. Production `module_ref` points to the reviewed tag.
 5. Production budget exists.
 6. Production state bucket exists.
-7. Production DNS plan is clear.
-8. Production backup settings are reviewed.
-9. Rollback plan exists.
-10. Explicit approval is given.
+7. Shared registry exists and production can pull from it.
+8. Production DNS plan is clear.
+9. Production backup settings are reviewed.
+10. Rollback plan exists.
+11. Explicit approval is given.
 
 Production plan commands:
 
@@ -689,10 +837,16 @@ export AWS_PROFILE=unitsync-prod-admin
 
 cd network && terragrunt plan && cd ..
 cd certificates && terragrunt plan && cd ..
-cd data && terragrunt plan && cd ..
+cd postgres && terragrunt plan && cd ..
+cd cache && terragrunt plan && cd ..
 cd storage && terragrunt plan && cd ..
-cd compute && terragrunt plan && cd ..
-cd frontends && terragrunt plan && cd ..
+cd messaging && terragrunt plan && cd ..
+cd app-config && terragrunt plan && cd ..
+cd ingress && terragrunt plan && cd ..
+cd backend-service && terragrunt plan && cd ..
+cd frontend-cac && terragrunt plan && cd ..
+cd frontend-platform && terragrunt plan && cd ..
+cd frontend-docs && terragrunt plan && cd ..
 cd observability && terragrunt plan && cd ..
 ```
 
@@ -702,19 +856,26 @@ Gate:
 - No unexpected replacement of stateful resources.
 - No production apply without explicit approval.
 
-## Phase 15: Production Apply
+## Phase 20: Production Apply
 
 Goal: apply production only after approval.
 
 Apply order:
 
 ```text
+shared registry already applied
 network
 certificates
-data
+postgres
+cache
 storage
-compute
-frontends
+messaging
+app-config
+ingress
+backend-service
+frontend-cac
+frontend-platform
+frontend-docs
 observability
 shared DNS records
 application artifact deploys
@@ -745,14 +906,24 @@ Production gate:
 Staging:
 
 ```bash
+export AWS_PROFILE=unitsync-shared-admin
+
+cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/shared/registry       && terragrunt plan
+
 export AWS_PROFILE=unitsync-stg-admin
 
 cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/network       && terragrunt plan
 cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/certificates && terragrunt plan
-cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/data          && terragrunt plan
+cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/postgres      && terragrunt plan
+cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/cache         && terragrunt plan
 cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/storage       && terragrunt plan
-cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/compute       && terragrunt plan
-cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/frontends     && terragrunt plan
+cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/messaging     && terragrunt plan
+cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/app-config    && terragrunt plan
+cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/ingress       && terragrunt plan
+cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/backend-service && terragrunt plan
+cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/frontend-cac  && terragrunt plan
+cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/frontend-platform && terragrunt plan
+cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/frontend-docs && terragrunt plan
 cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/observability && terragrunt plan
 ```
 
@@ -763,10 +934,16 @@ export AWS_PROFILE=unitsync-prod-admin
 
 cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/production/network       && terragrunt plan
 cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/production/certificates && terragrunt plan
-cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/production/data          && terragrunt plan
+cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/production/postgres      && terragrunt plan
+cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/production/cache         && terragrunt plan
 cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/production/storage       && terragrunt plan
-cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/production/compute       && terragrunt plan
-cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/production/frontends     && terragrunt plan
+cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/production/messaging     && terragrunt plan
+cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/production/app-config    && terragrunt plan
+cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/production/ingress       && terragrunt plan
+cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/production/backend-service && terragrunt plan
+cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/production/frontend-cac  && terragrunt plan
+cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/production/frontend-platform && terragrunt plan
+cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/production/frontend-docs && terragrunt plan
 cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/production/observability && terragrunt plan
 ```
 

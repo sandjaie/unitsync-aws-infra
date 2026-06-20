@@ -21,7 +21,7 @@ This is more setup than a single account, but the account boundary is the strong
 | Account | Purpose |
 | --- | --- |
 | Management | AWS Organizations, billing, IAM Identity Center, organization-level controls |
-| Shared | Route 53 hosted zone, future central audit/log archive, cross-account shared primitives |
+| Shared | Route 53 hosted zone, shared ECR repository, future central audit/log archive, cross-account shared primitives |
 | Staging | All `stg` workload resources and staging state |
 | Production | All `prod` workload resources and production state |
 
@@ -53,9 +53,10 @@ No application workloads should run in the management account.
 
 ## Bootstrap Per Account
 
-Each workload account should have its own state backend resources. Bootstrap production early even if production workload resources are not applied yet:
+Each infrastructure account should have its own state backend resources. Bootstrap shared and production early even if production workload resources are not applied yet:
 
 ```text
+us-tfstate-shared-ap-south-1-reg-01
 us-tfstate-stg-ap-south-1-reg-01
 us-tfstate-prod-ap-south-1-reg-01
 ```

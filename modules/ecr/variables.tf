@@ -34,3 +34,8 @@ variable "tags" {
   default     = {}
 }
 
+variable "pull_account_ids" {
+  description = "AWS account IDs allowed to pull images from this ECR repository."
+  type        = list(string)
+  default     = []
+}

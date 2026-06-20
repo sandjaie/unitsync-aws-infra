@@ -1,5 +1,5 @@
 module "observability" {
-  source = "../../modules/observability"
+  source = "${path.module}/../../modules/observability"
 
   env              = var.env
   env_slug         = var.env_slug

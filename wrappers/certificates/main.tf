@@ -1,5 +1,5 @@
 module "certificates" {
-  source = "../../modules/certificates"
+  source = "${path.module}/../../modules/certificates"
 
   providers = {
     aws            = aws

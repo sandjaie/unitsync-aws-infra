@@ -1,5 +1,5 @@
 module "storage" {
-  source = "../../modules/storage"
+  source = "${path.module}/../../modules/storage"
 
   env            = var.env
   env_slug       = var.env_slug

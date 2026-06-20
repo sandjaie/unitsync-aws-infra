@@ -9,8 +9,9 @@
 | --- | --- |
 | `staging` | `stg` |
 | `production` | `prod` |
+| cross-environment shared infrastructure | `shared` |
 
-Use the long name for folder paths and human-readable docs. Use the slug in AWS resource names, tags, and state keys where a compact name is needed.
+Use the long name for folder paths and human-readable docs. Use the slug in AWS resource names, tags, and state keys where a compact name is needed. `shared` is reserved for resources that are not owned by staging or production, such as the common ECR registry.
 
 ## Project Prefix
 
@@ -74,6 +75,7 @@ us-stg-ap-south-1-ecs-service-backend-api-reg-01
 us-stg-ap-south-1-rds-postgres-core-reg-01
 us-stg-ap-south-1-elasticache-valkey-core-reg-01
 us-stg-ap-south-1-sqs-whatsapp-outbound-reg-01
+us-shared-ap-south-1-ecr-repository-backend-api-reg-01
 us-stg-ap-south-1-s3-media-reg-01
 us-stg-ap-south-1-s3-uploads-reg-01
 us-stg-ap-south-1-s3-reports-reg-01
@@ -96,6 +98,7 @@ Globally unique resources also use the `us` prefix:
 
 ```text
 us-tfstate-stg-ap-south-1-reg-01
+us-tfstate-shared-ap-south-1-reg-01
 us-stg-ap-south-1-s3-cac-gbl-01
 us-stg-ap-south-1-s3-platform-admin-gbl-01
 us-stg-ap-south-1-s3-docs-gbl-01

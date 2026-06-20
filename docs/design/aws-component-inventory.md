@@ -57,13 +57,26 @@ Private Fargate without NAT would require VPC endpoints for ECR API, ECR Docker,
 
 | Need | AWS service |
 | --- | --- |
-| Container registry | ECR |
 | Runtime | ECS Fargate |
 | Public HTTPS ingress | ALB |
 | Health routing | Target group |
 | Runtime IAM | ECS task role |
 | Image/log/secrets IAM | ECS execution role |
 | Logs | CloudWatch Logs |
+
+Container registry is shared infrastructure:
+
+- Use one private ECR repository in the shared account for backend images.
+- Staging and production ECS services consume images from the same repository by immutable tag or digest.
+- Separate environment rollout is controlled by the ECS task definition image reference, not by separate registries.
+- Configure repository lifecycle policy and scan-on-push.
+- The shared registry stack accepts staging and production account IDs for cross-account pull permissions.
+
+Recommended shared repository name:
+
+```text
+us-shared-ap-south-1-ecr-repository-backend-api-reg-01
+```
 
 Initial backend shape:
 
@@ -162,7 +175,7 @@ us-<env>-ap-south-1-s3-uploads-reg-01
 us-<env>-ap-south-1-s3-reports-reg-01
 ```
 
-Storage is a first-deploy dependency for the backend. Apply `storage` before `compute` so the ECS task definition and IAM policy can reference these buckets.
+Storage is a first-deploy dependency for the backend. Apply `storage` before `backend-service` so the ECS task definition and IAM policy can reference these buckets.
 
 ## Queueing
 
@@ -255,16 +268,20 @@ Use current/latest major versions where practical, but pin exact versions in loc
 ## Implementation Order
 
 1. Account foundation.
-2. Bootstrap state and CI roles for staging and production accounts.
+2. Bootstrap state and CI roles for shared, staging, and production accounts.
 3. Naming helper locals.
 4. Network module with staging public-Fargate and production private-Fargate contracts.
 5. Certificates module with `ap-south-1` ALB certs and `us-east-1` CloudFront certs.
-6. Data modules.
-7. Storage module.
-8. Compute modules.
-9. Frontend modules.
-10. Shared-account DNS module or cross-account DNS workflow.
-11. Observability modules.
-12. Staging apply and smoke test.
-13. Production plan from git tag.
-14. Production apply only after explicit approval.
+6. Postgres module.
+7. Cache module.
+8. Storage module.
+9. Shared registry module.
+10. Messaging and app-config modules.
+11. Ingress module.
+12. Backend service module.
+13. Individual frontend modules: CAC, Platform, Docs.
+14. Shared-account DNS module or cross-account DNS workflow.
+15. Observability modules.
+16. Staging apply and smoke test.
+17. Production plan from git tag.
+18. Production apply only after explicit approval.

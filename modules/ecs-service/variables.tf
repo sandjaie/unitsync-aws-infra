@@ -69,6 +69,16 @@ variable "queue_url" {
   type        = string
 }
 
+variable "queue_arn" {
+  description = "WhatsApp outbound queue ARN for task IAM policies."
+  type        = string
+}
+
+variable "parameter_prefix" {
+  description = "SSM parameter prefix for backend runtime configuration."
+  type        = string
+}
+
 variable "database_endpoint" {
   description = "Database endpoint."
   type        = string

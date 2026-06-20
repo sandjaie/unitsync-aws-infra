@@ -21,6 +21,7 @@
 | Staging Fargate placement | Public app subnets with public IPs, ALB-only inbound security group, no NAT Gateway |
 | Production Fargate placement | Private app subnets, no public IPs, NAT Gateway egress by default |
 | DNS ownership | Route 53 hosted zone lives in the shared account; workload stacks output DNS targets |
+| Container registry ownership | One shared ECR repository in the shared account for all environments |
 | CAC tenancy | CAC is multi-tenant by hostname; tenant communities use wildcard subdomains |
 | Docs site | Docusaurus static build deployed to S3 + CloudFront |
 | CloudFront TLS | ACM certificates for CloudFront live in `us-east-1` |
@@ -44,6 +45,7 @@ modules/                # atomic modules: network, rds, redis, alb, ecs, ecr, et
 wrappers/               # composed modules consumed by Terragrunt env stacks
 envs/staging/           # first AWS environment to apply
 envs/production/        # full production config, not applied yet
+envs/shared/            # cross-environment shared resources such as ECR
 root.hcl                # shared Terragrunt backend/provider/version generation
 ```
 
@@ -52,40 +54,61 @@ The wrapper layer is deliberate. Atomic modules stay focused and reusable, while
 ## Stack Order
 
 ```text
-network -> certificates -> data -> storage -> compute -> frontends -> observability
+shared/registry -> network -> certificates -> postgres -> cache -> storage -> messaging -> app-config -> ingress -> backend-service -> frontend-cac -> frontend-platform -> frontend-docs -> observability
 ```
 
 | Stack | Wrapper | Atomic modules |
 | --- | --- | --- |
 | `network` | `wrappers/network` | `modules/network` |
 | `certificates` | `wrappers/certificates` | `modules/certificates` |
-| `data` | `wrappers/data` | `modules/rds`, `modules/redis` |
+| `postgres` | `wrappers/postgres` | `modules/rds` |
+| `cache` | `wrappers/cache` | `modules/redis` |
 | `storage` | `wrappers/storage` | `modules/storage` |
-| `compute` | `wrappers/compute` | `modules/ecr`, `modules/sqs`, `modules/secrets`, `modules/alb`, `modules/ecs-service` |
-| `frontends` | `wrappers/frontends` | `modules/cdn-spa` x2 |
+| `shared/registry` | `wrappers/registry` | `modules/ecr` |
+| `messaging` | `wrappers/messaging` | `modules/sqs` |
+| `app-config` | `wrappers/app-config` | `modules/secrets` |
+| `ingress` | `wrappers/ingress` | `modules/alb` |
+| `backend-service` | `wrappers/backend-service` | `modules/ecs-service` |
+| `frontend-cac` | `wrappers/frontend-cac` | `modules/cdn-spa` |
+| `frontend-platform` | `wrappers/frontend-platform` | `modules/cdn-spa` |
+| `frontend-docs` | `wrappers/frontend-docs` | `modules/cdn-spa` |
 | `observability` | `wrappers/observability` | `modules/observability` |
 
-DNS record creation is intentionally outside the workload `frontends` stack because Route 53 is owned by the shared account. A future shared-account DNS stack should consume `certificates`, `compute`, and `frontends` outputs and publish validation and application records.
+DNS record creation is intentionally outside the workload frontend stacks because Route 53 is owned by the shared account. A future shared-account DNS stack should consume `certificates`, `ingress`, and frontend outputs and publish validation and application records.
 
 ## State Layout
 
 Terragrunt derives state keys from each environment stack path:
 
 ```text
+s3://us-tfstate-shared-ap-south-1-reg-01/shared/registry/tofu.tfstate
+
 s3://us-tfstate-stg-ap-south-1-reg-01/staging/network/tofu.tfstate
 s3://us-tfstate-stg-ap-south-1-reg-01/staging/certificates/tofu.tfstate
-s3://us-tfstate-stg-ap-south-1-reg-01/staging/data/tofu.tfstate
+s3://us-tfstate-stg-ap-south-1-reg-01/staging/postgres/tofu.tfstate
+s3://us-tfstate-stg-ap-south-1-reg-01/staging/cache/tofu.tfstate
 s3://us-tfstate-stg-ap-south-1-reg-01/staging/storage/tofu.tfstate
-s3://us-tfstate-stg-ap-south-1-reg-01/staging/compute/tofu.tfstate
-s3://us-tfstate-stg-ap-south-1-reg-01/staging/frontends/tofu.tfstate
+s3://us-tfstate-stg-ap-south-1-reg-01/staging/messaging/tofu.tfstate
+s3://us-tfstate-stg-ap-south-1-reg-01/staging/app-config/tofu.tfstate
+s3://us-tfstate-stg-ap-south-1-reg-01/staging/ingress/tofu.tfstate
+s3://us-tfstate-stg-ap-south-1-reg-01/staging/backend-service/tofu.tfstate
+s3://us-tfstate-stg-ap-south-1-reg-01/staging/frontend-cac/tofu.tfstate
+s3://us-tfstate-stg-ap-south-1-reg-01/staging/frontend-platform/tofu.tfstate
+s3://us-tfstate-stg-ap-south-1-reg-01/staging/frontend-docs/tofu.tfstate
 s3://us-tfstate-stg-ap-south-1-reg-01/staging/observability/tofu.tfstate
 
 s3://us-tfstate-prod-ap-south-1-reg-01/production/network/tofu.tfstate
 s3://us-tfstate-prod-ap-south-1-reg-01/production/certificates/tofu.tfstate
-s3://us-tfstate-prod-ap-south-1-reg-01/production/data/tofu.tfstate
+s3://us-tfstate-prod-ap-south-1-reg-01/production/postgres/tofu.tfstate
+s3://us-tfstate-prod-ap-south-1-reg-01/production/cache/tofu.tfstate
 s3://us-tfstate-prod-ap-south-1-reg-01/production/storage/tofu.tfstate
-s3://us-tfstate-prod-ap-south-1-reg-01/production/compute/tofu.tfstate
-s3://us-tfstate-prod-ap-south-1-reg-01/production/frontends/tofu.tfstate
+s3://us-tfstate-prod-ap-south-1-reg-01/production/messaging/tofu.tfstate
+s3://us-tfstate-prod-ap-south-1-reg-01/production/app-config/tofu.tfstate
+s3://us-tfstate-prod-ap-south-1-reg-01/production/ingress/tofu.tfstate
+s3://us-tfstate-prod-ap-south-1-reg-01/production/backend-service/tofu.tfstate
+s3://us-tfstate-prod-ap-south-1-reg-01/production/frontend-cac/tofu.tfstate
+s3://us-tfstate-prod-ap-south-1-reg-01/production/frontend-platform/tofu.tfstate
+s3://us-tfstate-prod-ap-south-1-reg-01/production/frontend-docs/tofu.tfstate
 s3://us-tfstate-prod-ap-south-1-reg-01/production/observability/tofu.tfstate
 ```
 
@@ -95,6 +118,7 @@ The state bucket is created by `bootstrap/` before environment stacks are initia
 
 | Env | Folder | Slug | CIDR | Backend subnets | Egress | Module source default |
 | --- | --- | --- | --- | --- | --- | --- |
+| Shared | `envs/shared` | `shared` | N/A | N/A | N/A | local wrappers/modules |
 | Staging | `envs/staging` | `stg` | `10.10.0.0/16` | Public app subnets | Public task IP, no NAT | local wrappers/modules |
 | Production | `envs/production` | `prod` | `10.20.0.0/16` | Private app subnets | NAT Gateway by default | git tag |
 
@@ -125,9 +149,10 @@ UnitSync Production Account
 
 Staging and production should not share an AWS account. This prevents accidental cross-environment access and keeps budgets, state, IAM, quotas, and data isolated.
 
-Initial workload bootstrap creates one state backend per workload account. Create the production state backend early even though production resources are not applied yet:
+Initial bootstrap creates one state backend per infrastructure account. Create the shared and production state backends early even though production workload resources are not applied yet:
 
 ```text
+us-tfstate-shared-ap-south-1-reg-01
 us-tfstate-stg-ap-south-1-reg-01
 us-tfstate-prod-ap-south-1-reg-01
 ```
@@ -160,7 +185,7 @@ Pre-commit hooks run:
 2. Run `bootstrap/` from local state.
 3. Create the S3 state bucket and CI plan role.
 4. Migrate bootstrap state into S3 if desired.
-5. Initialize and plan `envs/staging/network`.
+5. Initialize and plan `envs/shared/registry`.
 6. Build and apply staging stack by stack.
 7. Bootstrap the production account state bucket.
 8. Tag a stable module release.
@@ -188,9 +213,14 @@ Pre-commit hooks run:
 - PostgreSQL target is the latest RDS-supported major in `ap-south-1`, with PostgreSQL 18 preferred if available.
 - Cache target is Valkey latest major if compatible, otherwise Redis OSS 7.x.
 
-### Compute
+### Shared Registry
 
 - ECR backend repository
+- Image scanning configuration
+- Lifecycle policy for untagged and old images
+
+### Compute
+
 - SQS outbound queue and DLQ
 - SSM parameter names for secrets, with values managed manually
 - ALB and target group

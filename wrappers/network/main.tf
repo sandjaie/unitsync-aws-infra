@@ -1,5 +1,5 @@
 module "network" {
-  source = "../../modules/network"
+  source = "${path.module}/../../modules/network"
 
   env            = var.env
   env_slug       = var.env_slug

@@ -52,7 +52,7 @@ test -f docs-site/build/index.html
    - staging: `docs.stg.unitsync.one`
    - production: `docs.unitsync.one`
 2. Add a docs ACM certificate output in the `certificates` stack.
-3. Add a docs S3 + CloudFront instance in the `frontends` stack.
+3. Add a docs S3 + CloudFront instance in the `frontend-docs` stack.
 4. Output docs DNS targets for the shared-account DNS stack.
 5. Keep production scaffolded but do not apply production until approved.
 
@@ -81,7 +81,7 @@ Important boundary:
 
 1. Apply or update the staging `certificates` stack.
 2. Complete DNS validation in the shared account.
-3. Apply or update the staging `frontends` stack.
+3. Apply or update the staging `frontend-docs` stack.
 4. Build the docs site from the core repo.
 5. Sync `docs-site/build/` to the staging docs S3 bucket.
 6. Create a CloudFront invalidation for changed docs pages.
@@ -108,7 +108,7 @@ aws cloudfront create-invalidation --distribution-id <docs_distribution_id> --pa
 
 1. Tag the infra module version after staging is verified.
 2. Point production `module_ref` to the reviewed tag.
-3. Plan production `certificates` and `frontends`.
+3. Plan production `certificates` and `frontend-docs`.
 4. Create production certificate validation records in the shared account.
 5. Apply production only after explicit approval.
 6. Build and sync the production docs artifact.
