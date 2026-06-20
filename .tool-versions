@@ -1,0 +1,7 @@
+opentofu 1.12.1
+terragrunt 1.0.7
+pre-commit 4.5.1
+tflint 0.63.1
+trivy 0.71.0
+terraform-docs 0.24.0
+

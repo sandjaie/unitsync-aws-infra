@@ -1,0 +1,114 @@
+# UnitSync AWS Account Foundation
+
+**Status:** Planning  
+**Date:** 2026-06-20
+
+## Recommended Account Model
+
+Use AWS Organizations with four accounts:
+
+```text
+UnitSync Management Account
+UnitSync Shared Account
+UnitSync Staging Account
+UnitSync Production Account
+```
+
+This is more setup than a single account, but the account boundary is the strongest protection against accidental production damage. It also keeps state, IAM roles, service quotas, budgets, and data isolated by environment.
+
+## Account Responsibilities
+
+| Account | Purpose |
+| --- | --- |
+| Management | AWS Organizations, billing, IAM Identity Center, organization-level controls |
+| Shared | Route 53 hosted zone, future central audit/log archive, cross-account shared primitives |
+| Staging | All `stg` workload resources and staging state |
+| Production | All `prod` workload resources and production state |
+
+No application workloads should run in the management account.
+
+## Initial Setup Checklist
+
+1. Create or choose the AWS management account.
+2. Enable MFA on the root user.
+3. Remove or avoid root access keys.
+4. Create an AWS Organization.
+5. Create the shared, staging, and production member accounts.
+6. Set account alternate contacts for billing, operations, and security.
+7. Enable IAM Identity Center.
+8. Create Identity Center groups:
+   - `UnitSyncAdmins`
+   - `UnitSyncPowerUsers`
+   - `UnitSyncReadOnly`
+9. Create permission sets:
+   - `AdministratorAccess`
+   - `PowerUserAccess`
+   - `ReadOnlyAccess`
+10. Assign admin access only to the management and staging accounts at first.
+11. Add production admin access only when production apply is explicitly approved.
+12. Enable AWS Budgets per workload account.
+13. Enable CloudTrail organization trails.
+14. Enable default EBS encryption in workload accounts.
+15. Configure AWS CLI SSO profiles for each account.
+
+## Bootstrap Per Account
+
+Each workload account should have its own state backend resources:
+
+```text
+us-tfstate-stg-ap-south-1-reg-01
+us-tfstate-prod-ap-south-1-reg-01
+```
+
+The bootstrap stack creates:
+
+- S3 state bucket.
+- KMS key for state encryption.
+- S3 public access block.
+- Bucket versioning.
+- GitHub OIDC provider.
+- CI plan role.
+
+Use separate GitHub OIDC roles per account:
+
+```text
+us-stg-ap-south-1-iam-role-ci-plan-reg-01
+us-prod-ap-south-1-iam-role-ci-plan-reg-01
+```
+
+Production should not get a CI apply role during the initial build. Production applies remain local, manual, and explicit.
+
+## CLI Profile Convention
+
+Recommended AWS CLI profile names:
+
+```text
+unitsync-mgmt-admin
+unitsync-shared-admin
+unitsync-stg-admin
+unitsync-prod-readonly
+unitsync-prod-admin
+```
+
+Use `unitsync-prod-admin` only for approved production planning/apply windows.
+
+## Budget Guardrails
+
+Create monthly budgets before applying infrastructure:
+
+| Account | Initial monthly budget |
+| --- | --- |
+| Shared | `$10` |
+| Staging | `$100` |
+| Production | `$200` before launch, then revise after real traffic |
+
+Add alerts at 50%, 80%, and 100%.
+
+## Production Apply Guardrail
+
+Production resources may be scaffolded in code, initialized, validated, and planned. Production resources must not be applied until:
+
+1. The staging stack has been applied and smoke-tested.
+2. Production `module_ref` points at a reviewed git tag.
+3. Account, budget, DNS, backup, and rollback checks are complete.
+4. The operator explicitly approves production apply.
