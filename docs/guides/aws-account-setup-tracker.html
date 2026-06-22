@@ -1,0 +1,789 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UnitSync AWS Account Setup Tracker</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b0f14;
+      --panel: #111821;
+      --panel-2: #151f2b;
+      --text: #e6edf3;
+      --muted: #98a6b3;
+      --border: #263241;
+      --accent: #2dd4bf;
+      --accent-soft: #102f2d;
+      --warning: #f8c471;
+      --warning-soft: #2c2415;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.5;
+    }
+
+    a {
+      color: #7dd3fc;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 3px;
+    }
+
+    .page {
+      width: min(1120px, calc(100% - 28px));
+      margin: 0 auto;
+      padding: 24px 0 40px;
+    }
+
+    header {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 16px;
+      align-items: end;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(26px, 4vw, 38px);
+      line-height: 1.1;
+      letter-spacing: 0;
+    }
+
+    .subtitle {
+      max-width: 780px;
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    .summary {
+      min-width: 220px;
+      padding: 14px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    .summary strong {
+      display: block;
+      font-size: 28px;
+      line-height: 1;
+    }
+
+    .progress {
+      width: 100%;
+      height: 10px;
+      margin-top: 12px;
+      overflow: hidden;
+      background: #0d131b;
+      border-radius: 999px;
+    }
+
+    .progress span {
+      display: block;
+      width: 0;
+      height: 100%;
+      background: var(--accent);
+      transition: width 160ms ease;
+    }
+
+    .notice {
+      padding: 14px 16px;
+      margin: 16px 0;
+      background: var(--warning-soft);
+      border: 1px solid #5b4520;
+      border-radius: 8px;
+      color: var(--warning);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 320px;
+      gap: 16px;
+      align-items: start;
+    }
+
+    section,
+    aside {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    section {
+      margin-bottom: 16px;
+      overflow: hidden;
+    }
+
+    section h2,
+    aside h2 {
+      margin: 0;
+      padding: 14px 16px;
+      font-size: 18px;
+      line-height: 1.25;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel-2);
+    }
+
+    .section-body {
+      padding: 14px 16px 16px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    th,
+    td {
+      padding: 10px;
+      text-align: left;
+      vertical-align: top;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 700;
+      background: var(--panel-2);
+    }
+
+    tr:last-child td {
+      border-bottom: 0;
+    }
+
+    code {
+      padding: 2px 5px;
+      background: #0d131b;
+      color: #dbeafe;
+      border-radius: 4px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      font-size: 0.92em;
+    }
+
+    .checklist {
+      display: grid;
+      gap: 10px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .item {
+      display: grid;
+      grid-template-columns: 28px minmax(0, 1fr);
+      gap: 10px;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #0f1620;
+    }
+
+    .item.done {
+      border-color: #2dd4bf;
+      background: var(--accent-soft);
+    }
+
+    input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      margin: 2px 0 0;
+      accent-color: var(--accent);
+    }
+
+    label {
+      display: block;
+      font-weight: 700;
+    }
+
+    .details {
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      min-height: 30px;
+      padding: 5px 9px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--panel-2);
+      font-size: 13px;
+      color: #7dd3fc;
+    }
+
+    .notes-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .field label {
+      margin-bottom: 5px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    input[type="text"],
+    textarea {
+      width: 100%;
+      padding: 9px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      background: #0d131b;
+      font: inherit;
+      font-size: 14px;
+    }
+
+    textarea {
+      min-height: 82px;
+      resize: vertical;
+    }
+
+    aside {
+      position: sticky;
+      top: 18px;
+    }
+
+    .side-body {
+      padding: 14px;
+    }
+
+    .quick-links {
+      display: grid;
+      gap: 8px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .quick-links a {
+      display: block;
+      padding: 9px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--panel-2);
+      text-decoration: none;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    button {
+      min-height: 36px;
+      padding: 7px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--panel-2);
+      color: var(--text);
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    button.primary {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .small {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    @media (max-width: 900px) {
+      header,
+      .grid,
+      .notes-grid {
+        grid-template-columns: 1fr;
+      }
+
+      aside {
+        position: static;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <div>
+        <h1>UnitSync AWS Account Setup Tracker</h1>
+        <p class="subtitle">Use this page to track the one-time AWS organization setup before running the infrastructure bootstrap. Checkboxes and notes are saved in this browser only.</p>
+      </div>
+      <div class="summary" aria-live="polite">
+        <strong id="progressText">0%</strong>
+        <span class="small" id="progressCount">0 of 0 tasks complete</span>
+        <div class="progress" aria-hidden="true"><span id="progressBar"></span></div>
+      </div>
+    </header>
+
+    <div class="notice">
+      Do not paste passwords, MFA recovery codes, AWS account IDs you consider sensitive, API keys, or access keys into this file. Store secrets in a password manager.
+    </div>
+
+    <div class="grid">
+      <div>
+        <section>
+          <h2>Account Plan</h2>
+          <div class="section-body">
+            <table>
+              <thead>
+                <tr>
+                  <th>AWS account</th>
+                  <th>Account name</th>
+                  <th>Root email</th>
+                  <th>Purpose</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Management</td>
+                  <td><code>UnitSync Management</code></td>
+                  <td><code>sandjaie.ravi@unitsync.one</code></td>
+                  <td>AWS Organizations, Identity Center, billing, account governance.</td>
+                </tr>
+                <tr>
+                  <td>Shared</td>
+                  <td><code>UnitSync Shared</code></td>
+                  <td><code>sandjaie.ravi+shared@unitsync.one</code></td>
+                  <td>Shared services such as Route 53 hosted zone and ECR registry.</td>
+                </tr>
+                <tr>
+                  <td>Staging</td>
+                  <td><code>UnitSync Staging</code></td>
+                  <td><code>sandjaie.ravi+stg@unitsync.one</code></td>
+                  <td>First workload environment and validation target.</td>
+                </tr>
+                <tr>
+                  <td>Production</td>
+                  <td><code>UnitSync Production</code></td>
+                  <td><code>sandjaie.ravi+prod@unitsync.one</code></td>
+                  <td>Production workload account. Keep apply-deferred until explicitly approved.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section>
+          <h2>1. Verify Root Email Delivery</h2>
+          <div class="section-body">
+            <ul class="checklist">
+              <li class="item">
+                <input type="checkbox" id="email-shared" data-track>
+                <div>
+                  <label for="email-shared">Test <code>sandjaie.ravi+shared@unitsync.one</code></label>
+                  <div class="details">Send a message from an external email account and confirm it lands in the main inbox.</div>
+                </div>
+              </li>
+              <li class="item">
+                <input type="checkbox" id="email-stg" data-track>
+                <div>
+                  <label for="email-stg">Test <code>sandjaie.ravi+stg@unitsync.one</code></label>
+                  <div class="details">Use this as the staging account root email only after delivery is confirmed.</div>
+                </div>
+              </li>
+              <li class="item">
+                <input type="checkbox" id="email-prod" data-track>
+                <div>
+                  <label for="email-prod">Test <code>sandjaie.ravi+prod@unitsync.one</code></label>
+                  <div class="details">Use this as the production account root email only after delivery is confirmed.</div>
+                  <div class="links">
+                    <a class="pill" href="https://docs.aws.amazon.com/prescriptive-guidance/latest/aws-startup-security-baseline/acct-01.html" target="_blank" rel="noreferrer">AWS account contacts guidance</a>
+                  </div>
+                </div>
+              </li>
+            </ul>
+          </div>
+        </section>
+
+        <section>
+          <h2>2. Secure Management Root</h2>
+          <div class="section-body">
+            <ul class="checklist">
+              <li class="item">
+                <input type="checkbox" id="mgmt-root-signin" data-track>
+                <div>
+                  <label for="mgmt-root-signin">Sign in to the management account root user</label>
+                  <div class="details">Use <code>sandjaie.ravi@unitsync.one</code> only for this break-glass identity.</div>
+                  <div class="links">
+                    <a class="pill" href="https://signin.aws.amazon.com/root" target="_blank" rel="noreferrer">Root sign-in</a>
+                    <a class="pill" href="https://console.aws.amazon.com/iam/home#/security_credentials" target="_blank" rel="noreferrer">Security credentials</a>
+                  </div>
+                </div>
+              </li>
+              <li class="item">
+                <input type="checkbox" id="mgmt-root-mfa" data-track>
+                <div>
+                  <label for="mgmt-root-mfa">Enable MFA for the management root user</label>
+                  <div class="details">Use a strong MFA method and store recovery information in the password manager.</div>
+                  <div class="links">
+                    <a class="pill" href="https://docs.aws.amazon.com/prescriptive-guidance/latest/aws-startup-security-baseline/acct-05.html" target="_blank" rel="noreferrer">AWS MFA guidance</a>
+                  </div>
+                </div>
+              </li>
+              <li class="item">
+                <input type="checkbox" id="mgmt-root-password-manager" data-track>
+                <div>
+                  <label for="mgmt-root-password-manager">Store root credentials and recovery notes in the password manager</label>
+                  <div class="details">Do not create root access keys. Root is for account-level break-glass tasks only.</div>
+                  <div class="links">
+                    <a class="pill" href="https://docs.aws.amazon.com/IAM/latest/UserGuide/id_root-user.html" target="_blank" rel="noreferrer">AWS root user docs</a>
+                  </div>
+                </div>
+              </li>
+            </ul>
+          </div>
+        </section>
+
+        <section>
+          <h2>3. Create AWS Organization And Member Accounts</h2>
+          <div class="section-body">
+            <ul class="checklist">
+              <li class="item">
+                <input type="checkbox" id="org-enabled" data-track>
+                <div>
+                  <label for="org-enabled">Enable or open AWS Organizations</label>
+                  <div class="details">Use the management account as the organization management account.</div>
+                  <div class="links">
+                    <a class="pill" href="https://console.aws.amazon.com/organizations/v2/home/accounts" target="_blank" rel="noreferrer">AWS Organizations accounts</a>
+                    <a class="pill" href="https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_accounts_create.html" target="_blank" rel="noreferrer">Create member accounts docs</a>
+                  </div>
+                </div>
+              </li>
+              <li class="item">
+                <input type="checkbox" id="account-shared" data-track>
+                <div>
+                  <label for="account-shared">Create <code>UnitSync Shared</code></label>
+                  <div class="details">Root email: <code>sandjaie.ravi+shared@unitsync.one</code>.</div>
+                  <div class="links">
+                    <a class="pill" href="https://console.aws.amazon.com/organizations/v2/home/accounts/add/create" target="_blank" rel="noreferrer">Create AWS account</a>
+                  </div>
+                </div>
+              </li>
+              <li class="item">
+                <input type="checkbox" id="account-stg" data-track>
+                <div>
+                  <label for="account-stg">Create <code>UnitSync Staging</code></label>
+                  <div class="details">Root email: <code>sandjaie.ravi+stg@unitsync.one</code>.</div>
+                  <div class="links">
+                    <a class="pill" href="https://console.aws.amazon.com/organizations/v2/home/accounts/add/create" target="_blank" rel="noreferrer">Create AWS account</a>
+                  </div>
+                </div>
+              </li>
+              <li class="item">
+                <input type="checkbox" id="account-prod" data-track>
+                <div>
+                  <label for="account-prod">Create <code>UnitSync Production</code></label>
+                  <div class="details">Root email: <code>sandjaie.ravi+prod@unitsync.one</code>. Keep production infrastructure apply-deferred.</div>
+                  <div class="links">
+                    <a class="pill" href="https://console.aws.amazon.com/organizations/v2/home/accounts/add/create" target="_blank" rel="noreferrer">Create AWS account</a>
+                  </div>
+                </div>
+              </li>
+            </ul>
+          </div>
+        </section>
+
+        <section>
+          <h2>4. Configure IAM Identity Center</h2>
+          <div class="section-body">
+            <ul class="checklist">
+              <li class="item">
+                <input type="checkbox" id="sso-enabled" data-track>
+                <div>
+                  <label for="sso-enabled">Enable IAM Identity Center</label>
+                  <div class="details">Use the built-in Identity Center directory unless Google or Microsoft federation is already ready.</div>
+                  <div class="links">
+                    <a class="pill" href="https://console.aws.amazon.com/singlesignon/home" target="_blank" rel="noreferrer">IAM Identity Center</a>
+                    <a class="pill" href="https://docs.aws.amazon.com/help-panel/sso/latest/console-tutorials/" target="_blank" rel="noreferrer">Identity Center tutorials</a>
+                  </div>
+                </div>
+              </li>
+              <li class="item">
+                <input type="checkbox" id="sso-user" data-track>
+                <div>
+                  <label for="sso-user">Create the daily admin user</label>
+                  <div class="details">User email: <code>sandjaie.ravi@unitsync.one</code>.</div>
+                </div>
+              </li>
+              <li class="item">
+                <input type="checkbox" id="sso-group" data-track>
+                <div>
+                  <label for="sso-group">Create group <code>unitsync-admins</code> and add the user</label>
+                  <div class="details">Use group assignments instead of assigning permissions directly to individual users.</div>
+                </div>
+              </li>
+              <li class="item">
+                <input type="checkbox" id="sso-mfa" data-track>
+                <div>
+                  <label for="sso-mfa">Configure MFA for IAM Identity Center</label>
+                  <div class="details">Daily AWS access should require MFA through the AWS access portal.</div>
+                </div>
+              </li>
+            </ul>
+          </div>
+        </section>
+
+        <section>
+          <h2>5. Permission Sets And Account Access</h2>
+          <div class="section-body">
+            <ul class="checklist">
+              <li class="item">
+                <input type="checkbox" id="perm-admin" data-track>
+                <div>
+                  <label for="perm-admin">Create permission set <code>AdministratorAccess</code></label>
+                  <div class="details">Use for initial setup and bootstrap. Tighten later with least-privilege permission sets.</div>
+                  <div class="links">
+                    <a class="pill" href="https://console.aws.amazon.com/singlesignon/home#/permission-sets" target="_blank" rel="noreferrer">Permission sets</a>
+                  </div>
+                </div>
+              </li>
+              <li class="item">
+                <input type="checkbox" id="perm-readonly" data-track>
+                <div>
+                  <label for="perm-readonly">Create permission set <code>ReadOnlyAccess</code></label>
+                  <div class="details">Useful for safe inspection and troubleshooting.</div>
+                </div>
+              </li>
+              <li class="item">
+                <input type="checkbox" id="assign-admin" data-track>
+                <div>
+                  <label for="assign-admin">Assign <code>unitsync-admins</code> to all four accounts</label>
+                  <div class="details">Assign <code>AdministratorAccess</code> for setup across management, shared, staging, and production.</div>
+                </div>
+              </li>
+              <li class="item">
+                <input type="checkbox" id="sso-test" data-track>
+                <div>
+                  <label for="sso-test">Test AWS access portal login</label>
+                  <div class="details">Confirm you can switch into management, shared, staging, and production without root login.</div>
+                </div>
+              </li>
+            </ul>
+          </div>
+        </section>
+
+        <section>
+          <h2>6. Account Contacts And Centralized Root Management</h2>
+          <div class="section-body">
+            <ul class="checklist">
+              <li class="item">
+                <input type="checkbox" id="contacts" data-track>
+                <div>
+                  <label for="contacts">Set billing, security, and operations alternate contacts</label>
+                  <div class="details">Temporary option: use <code>sandjaie.ravi@unitsync.one</code> for all three. Better later: create <code>aws-billing@</code>, <code>aws-security@</code>, and <code>aws-ops@</code> aliases.</div>
+                  <div class="links">
+                    <a class="pill" href="https://console.aws.amazon.com/billing/home#/account" target="_blank" rel="noreferrer">Account contacts</a>
+                    <a class="pill" href="https://docs.aws.amazon.com/accounts/latest/reference/manage-acct-update-contact-alternate.html" target="_blank" rel="noreferrer">Alternate contacts docs</a>
+                  </div>
+                </div>
+              </li>
+              <li class="item">
+                <input type="checkbox" id="root-centralized" data-track>
+                <div>
+                  <label for="root-centralized">Enable centralized root access management</label>
+                  <div class="details">Enable root credentials management and privileged root actions for member accounts.</div>
+                  <div class="links">
+                    <a class="pill" href="https://console.aws.amazon.com/iam/" target="_blank" rel="noreferrer">IAM console</a>
+                    <a class="pill" href="https://docs.aws.amazon.com/IAM/latest/UserGuide/id_root-enable-root-access.html" target="_blank" rel="noreferrer">Centralized root access docs</a>
+                  </div>
+                </div>
+              </li>
+              <li class="item">
+                <input type="checkbox" id="root-clean" data-track>
+                <div>
+                  <label for="root-clean">Confirm member account root users are not used for daily work</label>
+                  <div class="details">Keep root email aliases alive for recovery, but use IAM Identity Center for daily access.</div>
+                </div>
+              </li>
+            </ul>
+          </div>
+        </section>
+
+        <section>
+          <h2>7. Record Non-secret Implementation Details</h2>
+          <div class="section-body">
+            <div class="notes-grid">
+              <div class="field">
+                <label for="mgmt-id">Management account ID</label>
+                <input type="text" id="mgmt-id" data-save placeholder="Do not enter if you treat account IDs as sensitive">
+              </div>
+              <div class="field">
+                <label for="shared-id">Shared account ID</label>
+                <input type="text" id="shared-id" data-save placeholder="Optional">
+              </div>
+              <div class="field">
+                <label for="stg-id">Staging account ID</label>
+                <input type="text" id="stg-id" data-save placeholder="Optional">
+              </div>
+              <div class="field">
+                <label for="prod-id">Production account ID</label>
+                <input type="text" id="prod-id" data-save placeholder="Optional">
+              </div>
+              <div class="field">
+                <label for="sso-url">AWS access portal URL</label>
+                <input type="text" id="sso-url" data-save placeholder="https://example.awsapps.com/start">
+              </div>
+              <div class="field">
+                <label for="region">Primary region</label>
+                <input type="text" id="region" data-save value="ap-south-1">
+              </div>
+            </div>
+            <div class="field" style="margin-top: 12px;">
+              <label for="notes">Setup notes</label>
+              <textarea id="notes" data-save placeholder="Record non-secret decisions, timestamps, or blockers."></textarea>
+            </div>
+          </div>
+        </section>
+
+        <section>
+          <h2>8. Ready For Infra Bootstrap</h2>
+          <div class="section-body">
+            <ul class="checklist">
+              <li class="item">
+                <input type="checkbox" id="repo-update-ready" data-track>
+                <div>
+                  <label for="repo-update-ready">Ready to update the infra repo with account IDs</label>
+                  <div class="details">Next implementation step: wire real AWS account IDs into the repo, then bootstrap state and GitHub OIDC per account.</div>
+                </div>
+              </li>
+              <li class="item">
+                <input type="checkbox" id="prod-deferred" data-track>
+                <div>
+                  <label for="prod-deferred">Production apply remains deferred</label>
+                  <div class="details">Production can be scaffolded, but do not apply production resources until explicitly approved.</div>
+                </div>
+              </li>
+            </ul>
+          </div>
+        </section>
+      </div>
+
+      <aside>
+        <h2>Quick Links</h2>
+        <div class="side-body">
+          <ul class="quick-links">
+            <li><a href="https://signin.aws.amazon.com/root" target="_blank" rel="noreferrer">AWS root sign-in</a></li>
+            <li><a href="https://console.aws.amazon.com/organizations/v2/home/accounts" target="_blank" rel="noreferrer">AWS Organizations</a></li>
+            <li><a href="https://console.aws.amazon.com/organizations/v2/home/accounts/add/create" target="_blank" rel="noreferrer">Create AWS account</a></li>
+            <li><a href="https://console.aws.amazon.com/singlesignon/home" target="_blank" rel="noreferrer">IAM Identity Center</a></li>
+            <li><a href="https://console.aws.amazon.com/singlesignon/home#/permission-sets" target="_blank" rel="noreferrer">Permission sets</a></li>
+            <li><a href="https://console.aws.amazon.com/billing/home#/account" target="_blank" rel="noreferrer">Account contacts</a></li>
+            <li><a href="https://console.aws.amazon.com/iam/" target="_blank" rel="noreferrer">IAM console</a></li>
+          </ul>
+
+          <div class="actions">
+            <button class="primary" type="button" onclick="window.print()">Print</button>
+            <button type="button" id="resetButton">Reset tracker</button>
+          </div>
+
+          <p class="small">Progress is stored under <code>unitsyncAwsAccountSetupTracker</code> in this browser's local storage.</p>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const storageKey = "unitsyncAwsAccountSetupTracker";
+      const state = JSON.parse(localStorage.getItem(storageKey) || "{}");
+      const tracked = Array.from(document.querySelectorAll("[data-track]"));
+      const saved = Array.from(document.querySelectorAll("[data-save]"));
+      const progressText = document.getElementById("progressText");
+      const progressCount = document.getElementById("progressCount");
+      const progressBar = document.getElementById("progressBar");
+      const resetButton = document.getElementById("resetButton");
+
+      function persist() {
+        localStorage.setItem(storageKey, JSON.stringify(state));
+      }
+
+      function updateProgress() {
+        const complete = tracked.filter((input) => input.checked).length;
+        const total = tracked.length;
+        const percent = total ? Math.round((complete / total) * 100) : 0;
+
+        progressText.textContent = percent + "%";
+        progressCount.textContent = complete + " of " + total + " tasks complete";
+        progressBar.style.width = percent + "%";
+
+        tracked.forEach((input) => {
+          const item = input.closest(".item");
+          if (item) {
+            item.classList.toggle("done", input.checked);
+          }
+        });
+      }
+
+      tracked.forEach((input) => {
+        input.checked = Boolean(state[input.id]);
+        input.addEventListener("change", () => {
+          state[input.id] = input.checked;
+          persist();
+          updateProgress();
+        });
+      });
+
+      saved.forEach((input) => {
+        if (Object.prototype.hasOwnProperty.call(state, input.id)) {
+          input.value = state[input.id];
+        }
+
+        input.addEventListener("input", () => {
+          state[input.id] = input.value;
+          persist();
+        });
+      });
+
+      resetButton.addEventListener("click", () => {
+        if (!confirm("Reset all checklist progress and saved notes in this browser?")) {
+          return;
+        }
+
+        localStorage.removeItem(storageKey);
+        tracked.forEach((input) => {
+          input.checked = false;
+        });
+        saved.forEach((input) => {
+          input.value = input.id === "region" ? "ap-south-1" : "";
+        });
+
+        Object.keys(state).forEach((key) => {
+          delete state[key];
+        });
+        updateProgress();
+      });
+
+      updateProgress();
+    }());
+  </script>
+</body>
+</html>
