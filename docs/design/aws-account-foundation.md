@@ -27,6 +27,23 @@ This is more setup than a single account, but the account boundary is the strong
 
 No application workloads should run in the management account.
 
+## Root User Email Convention
+
+AWS requires a unique root user email per account. UnitSync uses `@unitsync.one` plus addressing so all root mail delivers to one inbox while each account keeps a distinct root identity.
+
+| Account | Root email |
+| --- | --- |
+| Management | `sandjaie.ravi@unitsync.one` |
+| Shared | `sandjaie.ravi+shared@unitsync.one` |
+| Staging | `sandjaie.ravi+stg@unitsync.one` |
+| Production | `sandjaie.ravi+prod@unitsync.one` |
+
+Sign up the management account first with `sandjaie.ravi@unitsync.one`, then create member accounts in AWS Organizations with the `+shared`, `+stg`, and `+prod` addresses.
+
+Daily operator access should use IAM Identity Center with `sandjaie.ravi@unitsync.one`, not the root users. Root credentials are break-glass only: enable MFA on every root user, do not create root access keys, and store each root password in a password manager.
+
+If plus addressing stops working on the mail host, replace the member-account addresses with dedicated aliases such as `aws-shared@unitsync.one` that forward to the same inbox.
+
 ## Initial Setup Checklist
 
 1. Create or choose the AWS management account.

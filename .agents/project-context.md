@@ -29,6 +29,17 @@ Use four AWS accounts:
 | Staging | All `stg` workload resources and staging state |
 | Production | All `prod` workload resources and production state |
 
+Root user emails (unique per account; daily access uses IAM Identity Center with `sandjaie.ravi@unitsync.one`):
+
+| Account | Root email |
+| --- | --- |
+| Management | `sandjaie.ravi@unitsync.one` |
+| Shared | `sandjaie.ravi+shared@unitsync.one` |
+| Staging | `sandjaie.ravi+stg@unitsync.one` |
+| Production | `sandjaie.ravi+prod@unitsync.one` |
+
+See `docs/design/aws-account-foundation.md` for signup order and root-user guardrails.
+
 Production workload resources must not be applied without explicit user approval.
 
 ## State Backends

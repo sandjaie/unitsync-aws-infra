@@ -107,6 +107,15 @@ Responsibilities:
 | Staging | All `stg` workload resources and staging state |
 | Production | All `prod` workload resources and production state |
 
+Root user emails (one unique address per account; see `docs/design/aws-account-foundation.md`):
+
+| Account | Root email |
+| --- | --- |
+| Management | `sandjaie.ravi@unitsync.one` |
+| Shared | `sandjaie.ravi+shared@unitsync.one` |
+| Staging | `sandjaie.ravi+stg@unitsync.one` |
+| Production | `sandjaie.ravi+prod@unitsync.one` |
+
 Manual setup checklist:
 
 1. Enable MFA on root users.
