@@ -517,7 +517,7 @@
           <div class="section-body">
             <ul class="checklist">
               <li class="item">
-                <input type="checkbox" id="sso-enabled" data-track>
+                <input type="checkbox" id="sso-enabled" data-track checked>
                 <div>
                   <label for="sso-enabled">Enable IAM Identity Center</label>
                   <div class="details">Use the built-in Identity Center directory unless Google or Microsoft federation is already ready.</div>
@@ -528,17 +528,17 @@
                 </div>
               </li>
               <li class="item">
-                <input type="checkbox" id="sso-user" data-track>
+                <input type="checkbox" id="sso-user" data-track checked>
                 <div>
                   <label for="sso-user">Create the daily admin user</label>
-                  <div class="details">User email: <code>sandjaie.ravi@unitsync.one</code>.</div>
+                  <div class="details">Identity Center user: <code>sandjaie.ravi</code>; email: <code>sandjaie.ravi@unitsync.one</code>.</div>
                 </div>
               </li>
               <li class="item">
                 <input type="checkbox" id="sso-group" data-track>
                 <div>
                   <label for="sso-group">Create group <code>unitsync-admins</code> and add the user</label>
-                  <div class="details">Use group assignments instead of assigning permissions directly to individual users.</div>
+                  <div class="details">Pending. Use group assignments instead of assigning permissions directly to individual users.</div>
                 </div>
               </li>
               <li class="item">
@@ -634,23 +634,23 @@
             <div class="notes-grid">
               <div class="field">
                 <label for="mgmt-id">Management account ID</label>
-                <input type="text" id="mgmt-id" data-save placeholder="Do not enter if you treat account IDs as sensitive">
+                <input type="text" id="mgmt-id" data-save value="793477409586" placeholder="Do not enter if you treat account IDs as sensitive">
               </div>
               <div class="field">
                 <label for="shared-id">Shared account ID</label>
-                <input type="text" id="shared-id" data-save placeholder="Optional">
+                <input type="text" id="shared-id" data-save value="494506752611" placeholder="Optional">
               </div>
               <div class="field">
                 <label for="stg-id">Staging account ID</label>
-                <input type="text" id="stg-id" data-save placeholder="Optional">
+                <input type="text" id="stg-id" data-save value="928747699841" placeholder="Optional">
               </div>
               <div class="field">
                 <label for="prod-id">Production account ID</label>
-                <input type="text" id="prod-id" data-save placeholder="Optional">
+                <input type="text" id="prod-id" data-save value="982503294631" placeholder="Optional">
               </div>
               <div class="field">
                 <label for="sso-url">AWS access portal URL</label>
-                <input type="text" id="sso-url" data-save placeholder="https://example.awsapps.com/start">
+                <input type="text" id="sso-url" data-save value="https://d-9f675509dc.awsapps.com/start/#/" placeholder="https://example.awsapps.com/start">
               </div>
               <div class="field">
                 <label for="region">Primary region</label>

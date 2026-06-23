@@ -1,29 +1,30 @@
 # UnitSync AWS Account Foundation
 
-**Status:** Planning  
-**Date:** 2026-06-20
+**Status:** Account foundation partially completed
+
+**Date:** 2026-06-23
 
 ## Recommended Account Model
 
-Use AWS Organizations with four accounts:
+Use AWS Organizations with four accounts. These accounts have been created in the UnitSync AWS Organization:
 
-```text
-UnitSync Management Account
-UnitSync Shared Account
-UnitSync Staging Account
-UnitSync Production Account
-```
+| Account name          | Account ID     | Root email                          |
+| --------------------- | -------------- | ----------------------------------- |
+| `unitsync-management` | `793477409586` | `sandjaie.ravi@unitsync.one`        |
+| `unitsync-shared`     | `494506752611` | `sandjaie.ravi+shared@unitsync.one` |
+| `unitsync-staging`    | `928747699841` | `sandjaie.ravi+stg@unitsync.one`    |
+| `unitsync-production` | `982503294631` | `sandjaie.ravi+prod@unitsync.one`   |
 
 This is more setup than a single account, but the account boundary is the strongest protection against accidental production damage. It also keeps state, IAM roles, service quotas, budgets, and data isolated by environment.
 
 ## Account Responsibilities
 
-| Account | Purpose |
-| --- | --- |
-| Management | AWS Organizations, billing, IAM Identity Center, organization-level controls |
-| Shared | Route 53 hosted zone, shared ECR repository, future central audit/log archive, cross-account shared primitives |
-| Staging | All `stg` workload resources and staging state |
-| Production | All `prod` workload resources and production state |
+| Account    | Purpose                                                                                                        |
+| ---------- | -------------------------------------------------------------------------------------------------------------- |
+| Management | AWS Organizations, billing, IAM Identity Center, organization-level controls                                   |
+| Shared     | Route 53 hosted zone, shared ECR repository, future central audit/log archive, cross-account shared primitives |
+| Staging    | All `stg` workload resources and staging state                                                                 |
+| Production | All `prod` workload resources and production state                                                             |
 
 No application workloads should run in the management account.
 
@@ -31,16 +32,16 @@ No application workloads should run in the management account.
 
 AWS requires a unique root user email per account. UnitSync uses `@unitsync.one` plus addressing so all root mail delivers to one inbox while each account keeps a distinct root identity.
 
-| Account | Root email |
-| --- | --- |
-| Management | `sandjaie.ravi@unitsync.one` |
-| Shared | `sandjaie.ravi+shared@unitsync.one` |
-| Staging | `sandjaie.ravi+stg@unitsync.one` |
-| Production | `sandjaie.ravi+prod@unitsync.one` |
+| Account    | Root email                          |
+| ---------- | ----------------------------------- |
+| Management | `sandjaie.ravi@unitsync.one`        |
+| Shared     | `sandjaie.ravi+shared@unitsync.one` |
+| Staging    | `sandjaie.ravi+stg@unitsync.one`    |
+| Production | `sandjaie.ravi+prod@unitsync.one`   |
 
 Sign up the management account first with `sandjaie.ravi@unitsync.one`, then create member accounts in AWS Organizations with the `+shared`, `+stg`, and `+prod` addresses.
 
-Daily operator access should use IAM Identity Center with `sandjaie.ravi@unitsync.one`, not the root users. Root credentials are break-glass only: enable MFA on every root user, do not create root access keys, and store each root password in a password manager.
+Daily operator access should use IAM Identity Center with user `sandjaie.ravi` and email `sandjaie.ravi@unitsync.one`, not the root users. The AWS access portal URL is `https://d-9f675509dc.awsapps.com/start/#/`. Root credentials are break-glass only: enable MFA on every root user, do not create root access keys, and store each root password in a password manager.
 
 If plus addressing stops working on the mail host, replace the member-account addresses with dedicated aliases such as `aws-shared@unitsync.one` that forward to the same inbox.
 
@@ -52,21 +53,19 @@ If plus addressing stops working on the mail host, replace the member-account ad
 4. Create an AWS Organization.
 5. Create the shared, staging, and production member accounts.
 6. Set account alternate contacts for billing, operations, and security.
-7. Enable IAM Identity Center.
-8. Create Identity Center groups:
+7. Enable IAM Identity Center. **Completed.**
+8. Create Identity Center user `sandjaie.ravi` with email `sandjaie.ravi@unitsync.one`. **Completed.**
+9. Create Identity Center groups:
    - `UnitSyncAdmins`
    - `UnitSyncPowerUsers`
    - `UnitSyncReadOnly`
-9. Create permission sets:
-   - `AdministratorAccess`
-   - `PowerUserAccess`
-   - `ReadOnlyAccess`
-10. Assign admin access only to the management and staging accounts at first.
-11. Add production admin access only when production apply is explicitly approved.
-12. Enable AWS Budgets per workload account.
-13. Enable CloudTrail organization trails.
-14. Enable default EBS encryption in workload accounts.
-15. Configure AWS CLI SSO profiles for each account.
+10. Create permission sets: `AdministratorAccess`, `PowerUserAccess`, and `ReadOnlyAccess`.
+11. Assign admin access only to the management, shared, and staging accounts at first.
+12. Add production admin access only when production apply is explicitly approved.
+13. Enable AWS Budgets per workload account.
+14. Enable CloudTrail organization trails.
+15. Enable default EBS encryption in workload accounts.
+16. Configure AWS CLI SSO profiles for each account.
 
 ## Bootstrap Per Account
 
@@ -125,10 +124,10 @@ Use `unitsync-prod-admin` only for approved production planning/apply windows.
 
 Create monthly budgets before applying infrastructure:
 
-| Account | Initial monthly budget |
-| --- | --- |
-| Shared | `$10` |
-| Staging | `$100` |
+| Account    | Initial monthly budget                               |
+| ---------- | ---------------------------------------------------- |
+| Shared     | `$10`                                                |
+| Staging    | `$100`                                               |
 | Production | `$200` before launch, then revise after real traffic |
 
 Add alerts at 50%, 80%, and 100%.
