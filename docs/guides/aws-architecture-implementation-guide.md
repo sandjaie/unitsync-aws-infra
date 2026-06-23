@@ -12,25 +12,25 @@ Production infrastructure is scaffolded from day one, but production workload re
 
 ## Architecture Summary
 
-| Layer | AWS services | Stack |
-| --- | --- | --- |
-| Account foundation | AWS Organizations, IAM Identity Center, Budgets, CloudTrail | Manual/account setup |
-| State backend | S3, KMS, GitHub OIDC | `bootstrap/` |
-| Network | VPC, subnets, route tables, IGW, NAT for prod, security groups | `network` |
-| Certificates | ACM in `ap-south-1`, ACM in `us-east-1` | `certificates` |
-| Data | RDS PostgreSQL | `postgres` |
-| Cache | ElastiCache Valkey/Redis | `cache` |
-| Object storage | S3 media/uploads/reports buckets | `storage` |
-| Container registry | ECR | `shared/registry` |
-| Queueing | SQS, DLQ | `messaging` |
-| App config | SSM parameter slots | `app-config` |
-| API ingress | ALB, target group | `ingress` |
-| Backend runtime | ECS Fargate, IAM | `backend-service` |
-| CAC frontend | S3, CloudFront, OAC | `frontend-cac` |
-| Platform frontend | S3, CloudFront, OAC | `frontend-platform` |
-| Docs frontend | S3, CloudFront, OAC | `frontend-docs` |
-| DNS | Route 53 in shared account | shared-account DNS stack/manual until automated |
-| Observability | CloudWatch, SNS, EventBridge, Lambda placeholders | `observability` |
+| Layer              | AWS services                                                   | Stack                                           |
+| ------------------ | -------------------------------------------------------------- | ----------------------------------------------- |
+| Account foundation | AWS Organizations, IAM Identity Center, Budgets, CloudTrail    | Manual/account setup                            |
+| State backend      | S3, KMS, GitHub OIDC                                           | `bootstrap/`                                    |
+| Network            | VPC, subnets, route tables, IGW, NAT for prod, security groups | `network`                                       |
+| Certificates       | ACM in `ap-south-1`, ACM in `us-east-1`                        | `certificates`                                  |
+| Data               | RDS PostgreSQL                                                 | `postgres`                                      |
+| Cache              | ElastiCache Valkey/Redis                                       | `cache`                                         |
+| Object storage     | S3 media/uploads/reports buckets                               | `storage`                                       |
+| Container registry | ECR                                                            | `shared/registry`                               |
+| Queueing           | SQS, DLQ                                                       | `messaging`                                     |
+| App config         | SSM parameter slots                                            | `app-config`                                    |
+| API ingress        | ALB, target group                                              | `ingress`                                       |
+| Backend runtime    | ECS Fargate, IAM                                               | `backend-service`                               |
+| CAC frontend       | S3, CloudFront, OAC                                            | `frontend-cac`                                  |
+| Platform frontend  | S3, CloudFront, OAC                                            | `frontend-platform`                             |
+| Docs frontend      | S3, CloudFront, OAC                                            | `frontend-docs`                                 |
+| DNS                | Route 53 in shared account                                     | shared-account DNS stack/manual until automated |
+| Observability      | CloudWatch, SNS, EventBridge, Lambda placeholders              | `observability`                                 |
 
 Stack order:
 
@@ -40,12 +40,12 @@ shared/registry -> network -> certificates -> postgres -> cache -> storage -> me
 
 Domain model:
 
-| Surface | Staging | Production |
-| --- | --- | --- |
-| Backend API | `api.stg.unitsync.one` | `api.unitsync.one` |
-| CAC tenants | `*.stg.unitsync.one` | `*.app.unitsync.one` |
+| Surface         | Staging                     | Production              |
+| --------------- | --------------------------- | ----------------------- |
+| Backend API     | `api.stg.unitsync.one`      | `api.unitsync.one`      |
+| CAC tenants     | `*.stg.unitsync.one`        | `*.app.unitsync.one`    |
 | Platform portal | `platform.stg.unitsync.one` | `platform.unitsync.one` |
-| Docs site | `docs.stg.unitsync.one` | `docs.unitsync.one` |
+| Docs site       | `docs.stg.unitsync.one`     | `docs.unitsync.one`     |
 
 ## Phase 0: Local Tooling
 
@@ -89,45 +89,46 @@ Gate:
 
 Goal: create isolated AWS accounts before any workload resource exists.
 
-Create or confirm these AWS accounts under AWS Organizations:
+Create or confirm these AWS accounts under AWS Organizations. The UnitSync AWS Organization currently contains:
 
-```text
-UnitSync Management Account
-UnitSync Shared Account
-UnitSync Staging Account
-UnitSync Production Account
-```
+| Account name          | Account ID     | Root email                          |
+| --------------------- | -------------- | ----------------------------------- |
+| `unitsync-management` | `793477409586` | `sandjaie.ravi@unitsync.one`        |
+| `unitsync-shared`     | `494506752611` | `sandjaie.ravi+shared@unitsync.one` |
+| `unitsync-staging`    | `928747699841` | `sandjaie.ravi+stg@unitsync.one`    |
+| `unitsync-production` | `982503294631` | `sandjaie.ravi+prod@unitsync.one`   |
 
 Responsibilities:
 
-| Account | Responsibility |
-| --- | --- |
-| Management | AWS Organizations, billing, IAM Identity Center |
-| Shared | Route 53 hosted zone, shared ECR repository, future central audit/log archive |
-| Staging | All `stg` workload resources and staging state |
-| Production | All `prod` workload resources and production state |
+| Account    | Responsibility                                                                |
+| ---------- | ----------------------------------------------------------------------------- |
+| Management | AWS Organizations, billing, IAM Identity Center                               |
+| Shared     | Route 53 hosted zone, shared ECR repository, future central audit/log archive |
+| Staging    | All `stg` workload resources and staging state                                |
+| Production | All `prod` workload resources and production state                            |
 
 Root user emails (one unique address per account; see `docs/design/aws-account-foundation.md`):
 
-| Account | Root email |
-| --- | --- |
-| Management | `sandjaie.ravi@unitsync.one` |
-| Shared | `sandjaie.ravi+shared@unitsync.one` |
-| Staging | `sandjaie.ravi+stg@unitsync.one` |
-| Production | `sandjaie.ravi+prod@unitsync.one` |
+| Account    | Root email                          |
+| ---------- | ----------------------------------- |
+| Management | `sandjaie.ravi@unitsync.one`        |
+| Shared     | `sandjaie.ravi+shared@unitsync.one` |
+| Staging    | `sandjaie.ravi+stg@unitsync.one`    |
+| Production | `sandjaie.ravi+prod@unitsync.one`   |
 
 Manual setup checklist:
 
 1. Enable MFA on root users.
 2. Remove or avoid root access keys.
-3. Enable IAM Identity Center.
-4. Create admin/read-only groups.
-5. Assign admin access to management, shared, and staging.
-6. Assign production admin access only when production setup is intentionally started.
-7. Enable account alternate contacts.
-8. Create AWS Budgets in shared, staging, and production.
-9. Enable CloudTrail organization trail if available in the account plan.
-10. Enable default EBS encryption in workload accounts.
+3. Enable IAM Identity Center. **Completed.**
+4. Create IAM Identity Center user `sandjaie.ravi` with email `sandjaie.ravi@unitsync.one`. **Completed.**
+5. Create admin/read-only groups.
+6. Assign admin access to management, shared, and staging.
+7. Assign production admin access only when production setup is intentionally started.
+8. Enable account alternate contacts.
+9. Create AWS Budgets in shared, staging, and production.
+10. Enable CloudTrail organization trail if available in the account plan.
+11. Enable default EBS encryption in workload accounts.
 
 Recommended AWS CLI profiles:
 
@@ -139,7 +140,7 @@ unitsync-prod-readonly
 unitsync-prod-admin
 ```
 
-Configure SSO:
+Configure SSO with the AWS access portal URL `https://d-9f675509dc.awsapps.com/start/#/`:
 
 ```bash
 aws configure sso
@@ -161,10 +162,10 @@ The primary hosted zone belongs in the shared account.
 
 Expected hosted zones:
 
-| Zone | Account |
-| --- | --- |
-| `unitsync.one` | Shared |
-| Optional delegated `stg.unitsync.one` | Shared or delegated to staging later |
+| Zone                                  | Account                                 |
+| ------------------------------------- | --------------------------------------- |
+| `unitsync.one`                        | Shared                                  |
+| Optional delegated `stg.unitsync.one` | Shared or delegated to staging later    |
 | Optional delegated `app.unitsync.one` | Shared or delegated to production later |
 
 Day-one recommendation:
@@ -733,21 +734,21 @@ Current repo state:
 
 Records to publish for staging:
 
-| Name | Target |
-| --- | --- |
-| `api.stg.unitsync.one` | API ALB alias |
-| `*.stg.unitsync.one` | CAC CloudFront alias |
+| Name                        | Target                    |
+| --------------------------- | ------------------------- |
+| `api.stg.unitsync.one`      | API ALB alias             |
+| `*.stg.unitsync.one`        | CAC CloudFront alias      |
 | `platform.stg.unitsync.one` | Platform CloudFront alias |
-| `docs.stg.unitsync.one` | Docs CloudFront alias |
+| `docs.stg.unitsync.one`     | Docs CloudFront alias     |
 
 Records to publish for production later:
 
-| Name | Target |
-| --- | --- |
-| `api.unitsync.one` | API ALB alias |
-| `*.app.unitsync.one` | CAC CloudFront alias |
+| Name                    | Target                    |
+| ----------------------- | ------------------------- |
+| `api.unitsync.one`      | API ALB alias             |
+| `*.app.unitsync.one`    | CAC CloudFront alias      |
 | `platform.unitsync.one` | Platform CloudFront alias |
-| `docs.unitsync.one` | Docs CloudFront alias |
+| `docs.unitsync.one`     | Docs CloudFront alias     |
 
 Gate:
 

@@ -11,32 +11,32 @@ Reserved labels include `api`, `platform`, `docs`, `www`, `admin`, `support`, `s
 
 Primary surfaces:
 
-| Surface | Staging | Production |
-| --- | --- | --- |
-| Backend API | `api.stg.unitsync.one` | `api.unitsync.one` |
-| CAC tenant frontend | `*.stg.unitsync.one` | `*.app.unitsync.one` |
-| Platform portal | `platform.stg.unitsync.one` | `platform.unitsync.one` |
-| Docs site | `docs.stg.unitsync.one` | `docs.unitsync.one` |
+| Surface             | Staging                     | Production              |
+| ------------------- | --------------------------- | ----------------------- |
+| Backend API         | `api.stg.unitsync.one`      | `api.unitsync.one`      |
+| CAC tenant frontend | `*.stg.unitsync.one`        | `*.app.unitsync.one`    |
+| Platform portal     | `platform.stg.unitsync.one` | `platform.unitsync.one` |
+| Docs site           | `docs.stg.unitsync.one`     | `docs.unitsync.one`     |
 
 ## AWS Accounts
 
 Use four AWS accounts:
 
-| Account | Responsibility |
-| --- | --- |
-| Management | AWS Organizations, billing, IAM Identity Center |
-| Shared | Route 53 hosted zone, shared ECR repository, future shared primitives |
-| Staging | All `stg` workload resources and staging state |
-| Production | All `prod` workload resources and production state |
+| Account                            | Account ID     | Responsibility                                                        |
+| ---------------------------------- | -------------- | --------------------------------------------------------------------- |
+| Management (`unitsync-management`) | `793477409586` | AWS Organizations, billing, IAM Identity Center                       |
+| Shared (`unitsync-shared`)         | `494506752611` | Route 53 hosted zone, shared ECR repository, future shared primitives |
+| Staging (`unitsync-staging`)       | `928747699841` | All `stg` workload resources and staging state                        |
+| Production (`unitsync-production`) | `982503294631` | All `prod` workload resources and production state                    |
 
-Root user emails (unique per account; daily access uses IAM Identity Center with `sandjaie.ravi@unitsync.one`):
+Root user emails (unique per account; daily access uses IAM Identity Center user `sandjaie.ravi` with `sandjaie.ravi@unitsync.one`; AWS access portal: `https://d-9f675509dc.awsapps.com/start/#/`):
 
-| Account | Root email |
-| --- | --- |
-| Management | `sandjaie.ravi@unitsync.one` |
-| Shared | `sandjaie.ravi+shared@unitsync.one` |
-| Staging | `sandjaie.ravi+stg@unitsync.one` |
-| Production | `sandjaie.ravi+prod@unitsync.one` |
+| Account    | Root email                          |
+| ---------- | ----------------------------------- |
+| Management | `sandjaie.ravi@unitsync.one`        |
+| Shared     | `sandjaie.ravi+shared@unitsync.one` |
+| Staging    | `sandjaie.ravi+stg@unitsync.one`    |
+| Production | `sandjaie.ravi+prod@unitsync.one`   |
 
 See `docs/design/aws-account-foundation.md` for signup order and root-user guardrails.
 
@@ -90,4 +90,3 @@ The shared registry stack accepts `pull_account_ids` through `envs/shared/env.hc
 After AWS account IDs exist, fill `ecr_pull_account_ids` with staging and production account IDs so the ECR repository policy can allow cross-account ECS pulls.
 
 Environment rollout is controlled by the ECS task definition image tag or digest, not by separate ECR repositories.
-
