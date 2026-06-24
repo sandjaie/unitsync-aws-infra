@@ -18,7 +18,6 @@ Read this file before making changes. Use the deeper project notes in `.agents/`
 
 - Preserve the current architecture unless the user explicitly changes it.
 - Do not apply production resources unless the user explicitly approves a production apply.
-- Use the project AWS MCP servers when AWS-specific context, best-practice guidance, service knowledge, or read-only AWS investigation is useful.
 - Do not run destructive commands such as `git reset --hard`, `git checkout --`, or forced pushes unless the user explicitly asks.
 - Do not commit generated artifacts from `.terraform/`, `.terragrunt-cache/`, `*.tfstate`, `*.tfplan`, or local `*.tfvars`.
 - Keep production scaffolded, but apply-deferred.
@@ -45,7 +44,7 @@ Read this file before making changes. Use the deeper project notes in `.agents/`
 ## Repository Layout
 
 ```text
-bootstrap/      # one-time state bucket and GitHub OIDC plan role per account
+bootstrap/      # one-time state bucket per account
 modules/        # atomic repo-owned modules
 wrappers/       # composed stack modules consumed by Terragrunt
 envs/shared/    # shared resources, currently ECR registry
@@ -72,11 +71,7 @@ Do not use bare `../../modules/...` paths in wrappers. The OpenTofu language ser
 
 ## Current Documentation Lookup Rule
 
-This project has AWS MCP servers configured. Prefer AWS MCP tools for AWS-specific project context, AWS best-practice guidance, and read-only cloud investigation when those tools are available.
-
-Use `tool_search` to discover available AWS MCP tools. Do not call generic MCP resource listing directly for discovery.
-
-Use the `ctx7` CLI whenever the task asks about a library, framework, SDK, API, CLI tool, or cloud service and AWS MCP does not provide the needed current documentation.
+Use the `ctx7` CLI whenever the task asks about a library, framework, SDK, API, CLI tool, or cloud service.
 
 1. Resolve the library first:
    `npx ctx7@latest library "<official name>" "<full user question>"`
@@ -85,8 +80,6 @@ Use the `ctx7` CLI whenever the task asks about a library, framework, SDK, API, 
 3. Use those docs in the answer or implementation.
 
 Do not include secrets, account IDs, API keys, passwords, or credentials in documentation queries.
-
-See `.agents/aws-mcp.md` for MCP usage rules.
 
 ## Validation Commands
 

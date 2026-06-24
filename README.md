@@ -40,7 +40,7 @@ The same versions are recorded in `.tool-versions`.
 ## Layout
 
 ```text
-bootstrap/              # one-time state bucket and GitHub OIDC plan role
+bootstrap/              # one-time state bucket per account
 modules/                # small reusable modules owned by this repo
 wrappers/               # composed stack modules used by environments
 envs/staging/           # first apply target

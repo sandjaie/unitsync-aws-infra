@@ -1,6 +1,6 @@
 # Bootstrap
 
-This stack is applied once per infrastructure account from local state. It creates the S3 state bucket and a GitHub OIDC plan role.
+This stack is applied once per infrastructure account from local state. It creates the OpenTofu remote state bucket, encryption, and access controls.
 
 State bucket encryption is configurable per account:
 

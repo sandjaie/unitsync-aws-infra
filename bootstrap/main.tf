@@ -2,10 +2,25 @@ data "aws_caller_identity" "current" {}
 
 locals {
   name_prefix = "${var.project_prefix}-${var.env_slug}-${var.aws_region}"
+  environment = {
+    stg    = "staging"
+    prod   = "production"
+    shared = "shared"
+  }[var.env_slug]
+
+  kms_key_full_name = "${local.name_prefix}-kms-key-tfstate-reg-01"
 }
 
 resource "aws_s3_bucket" "state" {
   bucket = var.state_bucket_name
+
+  tags = {
+    Component = "tfstate"
+    FullName  = var.state_bucket_name
+    Purpose   = "opentofu-state"
+    DataClass = "restricted"
+    Scope     = "reg"
+  }
 
   lifecycle {
     prevent_destroy = true
@@ -18,6 +33,14 @@ resource "aws_kms_key" "state" {
   description             = "KMS key for UnitSync OpenTofu state (${var.env_slug})"
   deletion_window_in_days = 30
   enable_key_rotation     = true
+
+  tags = {
+    Component = "kms"
+    FullName  = local.kms_key_full_name
+    Purpose   = "opentofu-state-encryption"
+    DataClass = "restricted"
+    Scope     = "reg"
+  }
 }
 
 resource "aws_kms_alias" "state" {
@@ -53,137 +76,4 @@ resource "aws_s3_bucket_public_access_block" "state" {
   block_public_policy     = true
   ignore_public_acls      = true
   restrict_public_buckets = true
-}
-
-resource "aws_iam_openid_connect_provider" "github" {
-  url = "https://token.actions.githubusercontent.com"
-
-  client_id_list = [
-    "sts.amazonaws.com",
-  ]
-}
-
-data "aws_iam_policy_document" "ci_assume_role" {
-  statement {
-    effect = "Allow"
-
-    actions = [
-      "sts:AssumeRoleWithWebIdentity",
-    ]
-
-    principals {
-      type = "Federated"
-      identifiers = [
-        aws_iam_openid_connect_provider.github.arn,
-      ]
-    }
-
-    condition {
-      test     = "StringEquals"
-      variable = "token.actions.githubusercontent.com:aud"
-      values   = ["sts.amazonaws.com"]
-    }
-
-    condition {
-      test     = "StringLike"
-      variable = "token.actions.githubusercontent.com:sub"
-      values = [
-        "repo:${var.github_owner}/${var.github_repo}:pull_request",
-        "repo:${var.github_owner}/${var.github_repo}:ref:refs/heads/*",
-      ]
-    }
-  }
-}
-
-resource "aws_iam_role" "ci_plan" {
-  name               = "${local.name_prefix}-iam-role-ci-plan-reg-01"
-  assume_role_policy = data.aws_iam_policy_document.ci_assume_role.json
-}
-
-data "aws_iam_policy_document" "ci_plan" {
-  statement {
-    sid    = "ReadStateBucket"
-    effect = "Allow"
-
-    actions = [
-      "s3:GetBucketLocation",
-      "s3:ListBucket",
-      "s3:GetObject",
-    ]
-
-    resources = [
-      aws_s3_bucket.state.arn,
-      "${aws_s3_bucket.state.arn}/*",
-    ]
-  }
-
-  dynamic "statement" {
-    for_each = var.enable_state_kms ? [aws_kms_key.state[0].arn] : []
-
-    content {
-      sid    = "DecryptStateBucket"
-      effect = "Allow"
-
-      actions = [
-        "kms:Decrypt",
-        "kms:DescribeKey",
-      ]
-
-      resources = [statement.value]
-    }
-  }
-
-  statement {
-    sid    = "ReadAwsForPlan"
-    effect = "Allow"
-
-    actions = [
-      "acm:Describe*",
-      "acm:List*",
-      "application-autoscaling:Describe*",
-      "cloudfront:Get*",
-      "cloudfront:List*",
-      "cloudwatch:Describe*",
-      "cloudwatch:Get*",
-      "cloudwatch:List*",
-      "ec2:Describe*",
-      "ecr:Describe*",
-      "ecr:Get*",
-      "ecs:Describe*",
-      "ecs:List*",
-      "elasticache:Describe*",
-      "elasticloadbalancing:Describe*",
-      "events:Describe*",
-      "events:List*",
-      "iam:Get*",
-      "iam:List*",
-      "lambda:Get*",
-      "lambda:List*",
-      "logs:Describe*",
-      "rds:Describe*",
-      "route53:Get*",
-      "route53:List*",
-      "s3:Get*",
-      "s3:List*",
-      "sns:Get*",
-      "sns:List*",
-      "sqs:Get*",
-      "sqs:List*",
-      "ssm:Describe*",
-      "ssm:GetParameter",
-      "ssm:GetParameters",
-    ]
-
-    resources = ["*"]
-  }
-}
-
-resource "aws_iam_policy" "ci_plan" {
-  name   = "${local.name_prefix}-iam-policy-ci-plan-reg-01"
-  policy = data.aws_iam_policy_document.ci_plan.json
-}
-
-resource "aws_iam_role_policy_attachment" "ci_plan" {
-  role       = aws_iam_role.ci_plan.name
-  policy_arn = aws_iam_policy.ci_plan.arn
 }

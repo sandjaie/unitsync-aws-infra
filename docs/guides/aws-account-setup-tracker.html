@@ -720,7 +720,7 @@
                 <input type="checkbox" id="repo-update-ready" data-track>
                 <div>
                   <label for="repo-update-ready">Ready to update the infra repo with account IDs</label>
-                  <div class="details">Next implementation step: wire real AWS account IDs into the repo, then bootstrap state and GitHub OIDC per account.</div>
+                  <div class="details">Next implementation step: wire real AWS account IDs into the repo, then bootstrap state buckets per account.</div>
                 </div>
               </li>
               <li class="item">
@@ -797,7 +797,7 @@ aws sts get-caller-identity --profile unitsync-staging-admin
           <h2>10. Shared Account Bootstrap</h2>
           <div class="section-body">
             <div class="callout">
-              Target account: <code>unitsync-shared</code>. This creates the shared account's OpenTofu state bucket, state encryption key, public-access block, versioning, GitHub OIDC provider, and CI plan role. This must exist before shared stacks such as ECR use Terragrunt remote state.
+              Target account: <code>unitsync-shared</code>. This creates the shared account's OpenTofu state bucket, state encryption key, public-access block, and versioning. This must exist before shared stacks such as ECR use Terragrunt remote state.
             </div>
             <ul class="checklist">
               <li class="item">
@@ -817,8 +817,7 @@ AWS_PROFILE=unitsync-shared-admin tofu plan -var-file=shared.tfvars.example</pre
                   <div class="details">Stop if the plan targets any account other than <code>494506752611</code>.</div>
                   <pre># Expected names in the plan:
 us-tfstate-shared-ap-south-1-reg-01
-alias/us-shared-ap-south-1-kms-key-tfstate-reg-01
-us-shared-ap-south-1-iam-role-ci-plan-reg-01</pre>
+alias/us-shared-ap-south-1-kms-key-tfstate-reg-01</pre>
                 </div>
               </li>
               <li class="item">
@@ -833,12 +832,11 @@ us-shared-ap-south-1-iam-role-ci-plan-reg-01</pre>
                 <input type="checkbox" id="shared-bootstrap-outputs" data-track>
                 <div>
                   <label for="shared-bootstrap-outputs">Record and verify shared bootstrap outputs</label>
-                  <div class="details">The output account ID must be <code>494506752611</code>. Keep role and KMS ARNs as non-secret implementation notes if useful.</div>
+                  <div class="details">The output account ID must be <code>494506752611</code>. Keep the KMS ARN as a non-secret implementation note if useful.</div>
                   <pre># Expected output keys:
 account_id
 state_bucket_name
-state_kms_key_arn
-ci_plan_role_arn</pre>
+state_kms_key_arn</pre>
                 </div>
               </li>
             </ul>
@@ -907,7 +905,7 @@ AWS_PROFILE=unitsync-shared-admin terragrunt plan</pre>
           <h2>12. Staging Account Bootstrap</h2>
           <div class="section-body">
             <div class="callout">
-              Target account: <code>unitsync-staging</code>. This creates the staging account's OpenTofu state bucket and GitHub OIDC plan role. Staging intentionally uses S3-managed encryption (SSE-S3/AES256) for state instead of a customer-managed KMS key.
+              Target account: <code>unitsync-staging</code>. This creates the staging account's OpenTofu state bucket. Staging intentionally uses S3-managed encryption (SSE-S3/AES256) for state instead of a customer-managed KMS key.
             </div>
             <ul class="checklist">
               <li class="item">
@@ -927,7 +925,6 @@ AWS_PROFILE=unitsync-staging-admin tofu plan -var-file=staging.tfvars.example</p
                   <div class="details">Stop if the plan targets any account other than <code>928747699841</code>. Staging should not create a state KMS key.</div>
                   <pre># Expected names in the plan:
 us-tfstate-stg-ap-south-1-reg-01
-us-stg-ap-south-1-iam-role-ci-plan-reg-01
 
 # Expected encryption:
 SSE-S3 / AES256 for the state bucket
@@ -950,8 +947,7 @@ No us-stg-ap-south-1-kms-key-tfstate-reg-01</pre>
                   <pre># Expected output keys:
 account_id
 state_bucket_name
-state_kms_key_arn = null
-ci_plan_role_arn</pre>
+state_kms_key_arn = null</pre>
                 </div>
               </li>
             </ul>

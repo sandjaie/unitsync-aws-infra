@@ -80,20 +80,11 @@ us-tfstate-prod-ap-south-1-reg-01
 The bootstrap stack creates:
 
 - S3 state bucket.
-- KMS key for state encryption.
+- KMS key for state encryption when enabled.
 - S3 public access block.
 - Bucket versioning.
-- GitHub OIDC provider.
-- CI plan role.
 
-Use separate GitHub OIDC roles per account:
-
-```text
-us-stg-ap-south-1-iam-role-ci-plan-reg-01
-us-prod-ap-south-1-iam-role-ci-plan-reg-01
-```
-
-Production should not get a CI apply role during the initial build. Production applies remain local, manual, and explicit.
+IaC validation runs locally through pre-commit. Plan and apply use named AWS CLI profiles; production applies remain local, manual, and explicit.
 
 ## DNS Ownership
 

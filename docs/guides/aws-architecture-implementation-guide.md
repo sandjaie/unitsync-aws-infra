@@ -15,7 +15,7 @@ Production infrastructure is scaffolded from day one, but production workload re
 | Layer              | AWS services                                                   | Stack                                           |
 | ------------------ | -------------------------------------------------------------- | ----------------------------------------------- |
 | Account foundation | AWS Organizations, IAM Identity Center, Budgets, CloudTrail    | Manual/account setup                            |
-| State backend      | S3, KMS, GitHub OIDC                                           | `bootstrap/`                                    |
+| State backend      | S3, KMS                                                        | `bootstrap/`                                    |
 | Network            | VPC, subnets, route tables, IGW, NAT for prod, security groups | `network`                                       |
 | Certificates       | ACM in `ap-south-1`, ACM in `us-east-1`                        | `certificates`                                  |
 | Data               | RDS PostgreSQL                                                 | `postgres`                                      |
@@ -251,8 +251,7 @@ Gate:
 - State buckets exist.
 - Bucket versioning is enabled.
 - Public access is blocked.
-- KMS keys exist.
-- CI plan roles exist if GitHub validation is later re-enabled.
+- KMS keys exist when enabled per account.
 
 ## Phase 4: Implement and Apply `network`
 

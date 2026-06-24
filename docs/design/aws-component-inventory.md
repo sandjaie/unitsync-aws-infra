@@ -25,7 +25,6 @@ The Guard PWA path is obsolete for this AWS design. Do not provision Guard S3 bu
 | Component | AWS services |
 | --- | --- |
 | State backend | S3, KMS |
-| CI identity | IAM OIDC provider, IAM roles |
 | DNS ownership | Route 53 in the shared account |
 | TLS | ACM in `ap-south-1` for ALB, ACM in `us-east-1` for CloudFront |
 | Audit | CloudTrail |
@@ -261,13 +260,13 @@ Lambda packaging decision:
 
 | Need | Tool/service |
 | --- | --- |
-| IaC validation | GitHub Actions |
-| AWS auth | GitHub OIDC |
+| IaC validation | pre-commit hooks (local) |
+| AWS auth | Local AWS CLI profiles |
 | Static checks | OpenTofu fmt, Terragrunt HCL validate, TFLint, Trivy |
 | Backend image | Docker build to ECR |
 | Frontend deploy | Build Vite dist, sync to S3, invalidate CloudFront |
 
-Initial CI in this infra repo validates only. Application deploy workflows can live in the core repo later and assume environment-scoped deploy roles.
+This infra repo validates locally through pre-commit before commit. Application deploy workflows can live in the core repo later and assume environment-scoped deploy roles.
 
 ## Latest Major Version Policy
 
@@ -287,7 +286,7 @@ Use current/latest major versions where practical, but pin exact versions in loc
 ## Implementation Order
 
 1. Account foundation.
-2. Bootstrap state and CI roles for shared, staging, and production accounts.
+2. Bootstrap state buckets for shared, staging, and production accounts.
 3. Naming helper locals.
 4. Network module with staging public-Fargate and production private-Fargate contracts.
 5. Certificates module with `ap-south-1` ALB certs and `us-east-1` CloudFront certs.

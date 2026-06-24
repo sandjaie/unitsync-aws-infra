@@ -40,7 +40,7 @@
 ## Repository Model
 
 ```text
-bootstrap/              # one-time state bucket and GitHub OIDC plan role
+bootstrap/              # one-time state bucket per account
 modules/                # atomic modules: network, rds, redis, alb, ecs, ecr, etc.
 wrappers/               # composed modules consumed by Terragrunt env stacks
 envs/staging/           # first AWS environment to apply
@@ -183,7 +183,7 @@ Pre-commit hooks run:
 
 1. Select the intended AWS account/profile.
 2. Run `bootstrap/` from local state.
-3. Create the S3 state bucket and CI plan role.
+3. Create the S3 state bucket.
 4. Migrate bootstrap state into S3 if desired.
 5. Initialize and plan `envs/shared/registry`.
 6. Build and apply staging stack by stack.

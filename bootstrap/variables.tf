@@ -20,6 +20,11 @@ variable "env_slug" {
   description = "Environment slug for the workload account being bootstrapped."
   type        = string
   default     = "stg"
+
+  validation {
+    condition     = contains(["stg", "prod", "shared"], var.env_slug)
+    error_message = "env_slug must be one of: stg, prod, shared."
+  }
 }
 
 variable "state_bucket_name" {
@@ -32,16 +37,4 @@ variable "enable_state_kms" {
   description = "Whether to encrypt the state bucket with a customer-managed KMS key. When false, the bucket uses SSE-S3."
   type        = bool
   default     = true
-}
-
-variable "github_owner" {
-  description = "GitHub repository owner allowed to assume the CI plan role."
-  type        = string
-  default     = "sandjaie"
-}
-
-variable "github_repo" {
-  description = "GitHub repository name allowed to assume the CI plan role."
-  type        = string
-  default     = "unitsync-aws-infra"
 }
