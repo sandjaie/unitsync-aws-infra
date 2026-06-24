@@ -133,6 +133,8 @@ Use readable resource words. Avoid over-compressed names like `subpub`, `sgalb`,
 | S3 bucket | `s3` in tags; bucket name follows the global name pattern |
 | CloudFront distribution | `cloudfront` |
 | ACM certificate | `certificate` |
+| Secrets Manager secret | `secrets-manager` |
+| SSM parameter | `ssm-parameter` |
 | CloudWatch log group | `log-group` |
 | SNS topic | `sns-topic` |
 | Lambda function | `lambda` |
@@ -178,18 +180,24 @@ App       = "backend"
 DataClass = "restricted"
 ```
 
-## SSM Parameter Names
+## Secrets and Config Names
 
-SSM paths should use the environment slug:
+Secrets Manager names should use the environment slug:
 
 ```text
-/us/stg/backend/database_url
-/us/stg/backend/redis_url
-/us/stg/whatsapp/meta_access_token
-/us/prod/backend/database_url
+/us/stg/backend/runtime
+/us/prod/backend/runtime
 ```
 
-IaC owns the parameter name, type, and description. Secret values are set manually and ignored by OpenTofu after creation.
+SSM Parameter Store paths should use the environment slug and should contain non-secret config only:
+
+```text
+/us/stg/backend/config/BASE_DOMAIN
+/us/stg/backend/config/LOG_LEVEL
+/us/prod/backend/config/BASE_DOMAIN
+```
+
+IaC owns names, types, descriptions, and read permissions. Secret values are set manually in Secrets Manager or through a controlled deploy process. Do not store ECS AWS access keys in either service; use the task role.
 
 ## DNS Names
 

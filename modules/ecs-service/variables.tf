@@ -74,8 +74,13 @@ variable "queue_arn" {
   type        = string
 }
 
-variable "parameter_prefix" {
-  description = "SSM parameter prefix for backend runtime configuration."
+variable "runtime_secret_name" {
+  description = "Secrets Manager secret name for backend runtime secrets."
+  type        = string
+}
+
+variable "config_parameter_prefix" {
+  description = "SSM Parameter Store prefix for non-secret backend runtime configuration."
   type        = string
 }
 

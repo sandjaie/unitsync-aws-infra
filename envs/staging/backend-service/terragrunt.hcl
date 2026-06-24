@@ -38,7 +38,8 @@ dependency "app_config" {
   config_path = "../app-config"
 
   mock_outputs = {
-    parameter_prefix = "/us/stg/backend"
+    runtime_secret_name     = "/us/stg/backend/runtime"
+    config_parameter_prefix = "/us/stg/backend/config"
   }
 }
 
@@ -89,7 +90,8 @@ inputs = merge(local.env_config.locals.common_inputs, {
   repository_url           = dependency.registry.outputs.repository_url
   queue_url                = dependency.messaging.outputs.queue_url
   queue_arn                = dependency.messaging.outputs.queue_arn
-  parameter_prefix         = dependency.app_config.outputs.parameter_prefix
+  runtime_secret_name      = dependency.app_config.outputs.runtime_secret_name
+  config_parameter_prefix  = dependency.app_config.outputs.config_parameter_prefix
   database_endpoint        = dependency.postgres.outputs.database_endpoint
   redis_endpoint           = dependency.cache.outputs.redis_endpoint
   media_bucket_name        = dependency.storage.outputs.media_bucket_name

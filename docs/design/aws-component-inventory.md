@@ -197,19 +197,38 @@ FIFO is not required for day one because strict ordering is not needed.
 
 | Need | AWS service |
 | --- | --- |
-| Encrypted config values | SSM Parameter Store SecureString |
+| Runtime secrets | AWS Secrets Manager |
+| Non-secret runtime config | SSM Parameter Store String |
 | Secret read access | IAM task role policy |
 
-Path pattern:
+Secrets Manager runtime secret pattern:
 
 ```text
-/unitsync/<env>/backend/database_url
-/unitsync/<env>/backend/redis_url
-/unitsync/<env>/whatsapp/meta_access_token
-/unitsync/<env>/observability/sentry_dsn_backend
+/us/<env>/backend/runtime
 ```
 
-IaC creates parameter slots. Operators set real values manually.
+Initial backend runtime secret keys:
+
+```text
+WHATSAPP_APP_SECRET
+WHATSAPP_VERIFY_TOKEN
+WHATSAPP_ACCESS_TOKEN
+PG_PASSWORD
+REDIS_PASSWORD
+PLATFORM_TOTP_ENCRYPTION_KEY
+MSG91_AUTH_KEY
+SENTRY_BACKEND_DSN
+```
+
+`PLATFORM_TOTP_ENCRYPTION_KEY` must not be rotated without an application migration because it protects enrolled operator TOTP data.
+
+SSM Parameter Store config path pattern:
+
+```text
+/us/<env>/backend/config/<ENV_VAR_NAME>
+```
+
+IaC owns names, descriptions, and read permissions. Operators set real secret values manually or through a controlled deploy process. Do not store static AWS access keys for ECS tasks; use the ECS task role for AWS service access.
 
 ## Observability
 

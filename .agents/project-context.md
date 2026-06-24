@@ -68,7 +68,7 @@ Workload stacks:
 - `cache`: ElastiCache Valkey/Redis.
 - `storage`: S3 media/uploads/reports buckets.
 - `messaging`: SQS and DLQ.
-- `app-config`: SSM parameter slots.
+- `app-config`: Secrets Manager backend runtime secret and SSM non-secret config parameter names.
 - `ingress`: ALB and target group.
 - `backend-service`: ECS Fargate runtime and task IAM.
 - `frontend-cac`: CAC S3 + CloudFront.

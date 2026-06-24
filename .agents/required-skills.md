@@ -8,7 +8,7 @@ This project benefits from agents that can do the following reliably.
 - Terragrunt unit design, dependency blocks, mock outputs, and generated backend/provider files.
 - AWS account separation and cross-account access patterns.
 - AWS networking: VPC, public/private subnets, route tables, IGW, NAT, security groups.
-- ECS Fargate, ALB, ECR, RDS PostgreSQL, ElastiCache Valkey/Redis, S3, SQS, SSM, CloudWatch, ACM, CloudFront, Route 53.
+- ECS Fargate, ALB, ECR, RDS PostgreSQL, ElastiCache Valkey/Redis, S3, SQS, Secrets Manager, SSM, CloudWatch, ACM, CloudFront, Route 53.
 - Cost-aware AWS design for low-traffic staging.
 
 ## Documentation Lookup

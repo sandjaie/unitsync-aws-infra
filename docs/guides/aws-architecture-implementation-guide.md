@@ -23,7 +23,7 @@ Production infrastructure is scaffolded from day one, but production workload re
 | Object storage     | S3 media/uploads/reports buckets                               | `storage`                                       |
 | Container registry | ECR                                                            | `shared/registry`                               |
 | Queueing           | SQS, DLQ                                                       | `messaging`                                     |
-| App config         | SSM parameter slots                                            | `app-config`                                    |
+| App config         | Secrets Manager runtime secret + SSM config parameters         | `app-config`                                    |
 | API ingress        | ALB, target group                                              | `ingress`                                       |
 | Backend runtime    | ECS Fargate, IAM                                               | `backend-service`                               |
 | CAC frontend       | S3, CloudFront, OAC                                            | `frontend-cac`                                  |
@@ -582,13 +582,14 @@ Gate:
 
 ## Phase 12: Implement and Apply `app-config`
 
-Goal: create SSM parameter slots independently from ECS service deploys.
+Goal: create the backend runtime secret contract and non-secret config parameter names independently from ECS service deploys.
 
 Implementation scope:
 
-- SSM parameter names for backend secrets/config.
+- Secrets Manager backend runtime secret metadata.
+- SSM Parameter Store names for non-secret backend runtime config.
 - Descriptions and tags.
-- Values are set manually and ignored by IaC after creation.
+- Secret values are set manually or through a controlled deploy process and are not committed to IaC.
 
 Apply staging:
 
@@ -602,7 +603,8 @@ terragrunt apply
 
 Gate:
 
-- Parameter prefix output exists.
+- Runtime secret name output exists.
+- Config parameter prefix output exists.
 - Secret values are not committed to IaC.
 
 ## Phase 13: Implement and Apply `ingress`
@@ -642,8 +644,8 @@ Implementation scope:
 - ECS task definition.
 - ECS service.
 - Task execution role.
-- Task role with least-privilege access to S3, SQS, SSM, logs, RDS, and Redis.
-- Runtime consumes `repository_url`, `queue_url`, `queue_arn`, `parameter_prefix`, database endpoint, Redis endpoint, bucket names, and target group ARN from upstream stacks.
+- Task role with least-privilege access to S3, SQS, Secrets Manager, SSM, logs, RDS, and Redis.
+- Runtime consumes `repository_url`, `queue_url`, `queue_arn`, `runtime_secret_name`, `config_parameter_prefix`, database endpoint, Redis endpoint, bucket names, and target group ARN from upstream stacks.
 
 Staging Fargate network:
 

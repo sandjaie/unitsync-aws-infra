@@ -32,7 +32,7 @@
 
 ## Supporting Design Docs
 
-- `docs/design/naming-conventions.md` defines environment slugs, readable AWS resource naming, tags, SSM paths, and DNS names.
+- `docs/design/naming-conventions.md` defines environment slugs, readable AWS resource naming, tags, Secrets Manager and SSM paths, and DNS names.
 - `docs/design/aws-account-foundation.md` defines the AWS Organizations account model, setup checklist, state bootstrap, SSO profile names, and production apply guardrails.
 - `docs/design/aws-component-inventory.md` defines the AWS services needed for UnitSync, version policy, and implementation order.
 - `docs/design/aws-cost-plan.md` tracks the monthly AWS cost estimate, budgets, and major cost levers.
@@ -222,7 +222,8 @@ Pre-commit hooks run:
 ### Compute
 
 - SQS outbound queue and DLQ
-- SSM parameter names for secrets, with values managed manually
+- Secrets Manager backend runtime secret, with values managed manually or through a controlled deploy process
+- SSM Parameter Store names for non-secret backend runtime config
 - ALB and target group
 - ECS Fargate cluster, task definition, service, and IAM roles
 - staging ECS tasks use public subnets with public IPs and inbound only from ALB
@@ -250,7 +251,7 @@ Pre-commit hooks run:
 - SNS alert topic
 - alert delivery Lambda placeholders packaged from repo-owned source files
 - EventBridge schedule for app alert runner
-- SSM parameter names for observability credentials
+- Secrets Manager or SSM references for observability credentials and non-secret config
 
 ## Current Constraint
 
