@@ -28,6 +28,12 @@ variable "state_bucket_name" {
   default     = "us-tfstate-stg-ap-south-1-reg-01"
 }
 
+variable "enable_state_kms" {
+  description = "Whether to encrypt the state bucket with a customer-managed KMS key. When false, the bucket uses SSE-S3."
+  type        = bool
+  default     = true
+}
+
 variable "github_owner" {
   description = "GitHub repository owner allowed to assume the CI plan role."
   type        = string

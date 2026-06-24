@@ -13,14 +13,18 @@ resource "aws_s3_bucket" "state" {
 }
 
 resource "aws_kms_key" "state" {
+  count = var.enable_state_kms ? 1 : 0
+
   description             = "KMS key for UnitSync OpenTofu state (${var.env_slug})"
   deletion_window_in_days = 30
   enable_key_rotation     = true
 }
 
 resource "aws_kms_alias" "state" {
+  count = var.enable_state_kms ? 1 : 0
+
   name          = "alias/${local.name_prefix}-kms-key-tfstate-reg-01"
-  target_key_id = aws_kms_key.state.key_id
+  target_key_id = aws_kms_key.state[0].key_id
 }
 
 resource "aws_s3_bucket_versioning" "state" {
@@ -36,8 +40,8 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "state" {
 
   rule {
     apply_server_side_encryption_by_default {
-      kms_master_key_id = aws_kms_key.state.arn
-      sse_algorithm     = "aws:kms"
+      kms_master_key_id = var.enable_state_kms ? aws_kms_key.state[0].arn : null
+      sse_algorithm     = var.enable_state_kms ? "aws:kms" : "AES256"
     }
   }
 }
@@ -113,18 +117,20 @@ data "aws_iam_policy_document" "ci_plan" {
     ]
   }
 
-  statement {
-    sid    = "DecryptStateBucket"
-    effect = "Allow"
+  dynamic "statement" {
+    for_each = var.enable_state_kms ? [aws_kms_key.state[0].arn] : []
 
-    actions = [
-      "kms:Decrypt",
-      "kms:DescribeKey",
-    ]
+    content {
+      sid    = "DecryptStateBucket"
+      effect = "Allow"
 
-    resources = [
-      aws_kms_key.state.arn,
-    ]
+      actions = [
+        "kms:Decrypt",
+        "kms:DescribeKey",
+      ]
+
+      resources = [statement.value]
+    }
   }
 
   statement {

@@ -2,6 +2,11 @@
 
 This stack is applied once per infrastructure account from local state. It creates the S3 state bucket and a GitHub OIDC plan role.
 
+State bucket encryption is configurable per account:
+
+- `shared` and `production` use a customer-managed KMS key by default.
+- `staging` sets `enable_state_kms = false` and uses SSE-S3 (`AES256`) to avoid a customer-managed KMS key.
+
 Do not run this until the AWS account/profile is selected intentionally.
 
 ```bash

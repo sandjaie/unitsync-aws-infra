@@ -10,7 +10,7 @@ output "ci_plan_role_arn" {
 
 output "state_kms_key_arn" {
   description = "KMS key ARN used by the state bucket."
-  value       = aws_kms_key.state.arn
+  value       = var.enable_state_kms ? aws_kms_key.state[0].arn : null
 }
 
 output "account_id" {

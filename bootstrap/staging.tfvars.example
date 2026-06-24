@@ -1,2 +1,3 @@
 env_slug          = "stg"
 state_bucket_name = "us-tfstate-stg-ap-south-1-reg-01"
+enable_state_kms  = false
