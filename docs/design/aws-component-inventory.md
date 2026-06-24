@@ -266,7 +266,7 @@ Lambda packaging decision:
 | Backend image | Docker build to ECR |
 | Frontend deploy | Build Vite dist, sync to S3, invalidate CloudFront |
 
-This infra repo validates locally through pre-commit before commit. Application deploy workflows can live in the core repo later and assume environment-scoped deploy roles.
+This infra repo validates locally through pre-commit before commit. Application deployment automation is intentionally deferred; deploy roles can be added later when there is a concrete release process.
 
 ## Latest Major Version Policy
 

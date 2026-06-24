@@ -714,7 +714,7 @@ aws s3 sync docs-site/build/ s3://us-stg-ap-south-1-s3-docs-gbl-01/ --delete
 aws cloudfront create-invalidation --distribution-id <docs_distribution_id> --paths "/*"
 ```
 
-Equivalent CAC and Platform Admin deploy workflows should build their static artifacts and sync to their S3 origin buckets.
+Equivalent CAC and Platform Admin deploy processes should build their static artifacts and sync to their S3 origin buckets.
 
 Gate:
 

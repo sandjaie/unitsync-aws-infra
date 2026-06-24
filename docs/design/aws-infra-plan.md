@@ -26,7 +26,7 @@
 | Docs site | Docusaurus static build deployed to S3 + CloudFront |
 | CloudFront TLS | ACM certificates for CloudFront live in `us-east-1` |
 | Module style | Small repo-owned atomic modules plus wrapper modules |
-| Apply model | Local applies by an admin operator; CI validates and scans only |
+| Apply model | Local applies and local validation by an admin operator; hosted automation is intentionally deferred |
 | Production module source | Git tag by default |
 | Staging module source | Local modules by default while bootstrapping |
 
