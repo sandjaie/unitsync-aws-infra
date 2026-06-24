@@ -16,3 +16,6 @@ override.tf.json
 .DS_Store
 unitsync-aws-infra.code-workspace
 .vscode/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json

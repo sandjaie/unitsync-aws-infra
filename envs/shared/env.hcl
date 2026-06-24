@@ -17,9 +17,10 @@ locals {
     Environment = local.env
   }
 
-  # Fill these after AWS account IDs exist. The shared ECR repository policy
-  # should allow staging and production ECS task execution roles/accounts to pull.
-  ecr_pull_account_ids = []
+  ecr_pull_account_ids = [
+    "928747699841", # staging
+    "982503294631", # production
+  ]
 
   common_inputs = {
     env            = local.env
