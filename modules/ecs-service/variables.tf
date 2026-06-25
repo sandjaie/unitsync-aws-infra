@@ -108,3 +108,55 @@ variable "reports_bucket_name" {
   description = "S3 bucket name for generated reports."
   type        = string
 }
+
+# --------------------------------------------------------------------------- #
+# Runtime sizing / image / service inputs (all defaulted so the wrapper and
+# terragrunt envs keep validating unchanged).
+# --------------------------------------------------------------------------- #
+
+variable "task_cpu" {
+  description = "Fargate task CPU units for the backend task definition."
+  type        = string
+  default     = "512"
+}
+
+variable "task_memory" {
+  description = "Fargate task memory (MiB) for the backend task definition."
+  type        = string
+  default     = "1024"
+}
+
+variable "image_tag" {
+  description = "Container image tag deployed for the backend service."
+  type        = string
+  default     = "latest"
+}
+
+variable "container_port" {
+  description = "Container port the backend listens on (and ALB target port)."
+  type        = number
+  default     = 3000
+}
+
+variable "desired_count" {
+  description = "Number of backend tasks. Always-on per decisions §9 (no scale-to-zero)."
+  type        = number
+  default     = 1
+
+  validation {
+    condition     = var.desired_count >= 1
+    error_message = "desired_count must be >= 1: the backend runs in-process cron/workers and must stay always-on (no scale-to-zero)."
+  }
+}
+
+variable "health_check_grace_period_seconds" {
+  description = "Grace period before the ALB health check can fail a newly started task."
+  type        = number
+  default     = 60
+}
+
+variable "flyway_image" {
+  description = "Flyway container image used by the one-shot migration task."
+  type        = string
+  default     = "flyway/flyway:10"
+}

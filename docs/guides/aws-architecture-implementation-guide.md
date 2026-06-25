@@ -633,6 +633,24 @@ Gate:
 - Target group ARN output exists.
 - ALB DNS name and zone ID outputs exist for shared DNS.
 
+## Phase 13.5: Run Flyway Migration (gate)
+
+Goal: bring the database schema up to date before the backend service takes
+traffic (decision G5).
+
+`modules/ecs-service` defines a one-shot Flyway task definition
+(`${name_prefix}-ecs-task-flyway-migrate-reg-01`) with no backing service. After
+`postgres` and `app-config` exist, run it once as a Fargate `RunTask` against RDS:
+
+- It connects to `jdbc:postgresql://<rds-endpoint>:5432/unitsync?sslmode=require`
+  as user `app`; the password is injected from the runtime secret (`PG_PASSWORD`).
+- Backend rollout in Phase 14 is gated on a successful `migrate`.
+
+Gate:
+
+- Flyway `migrate` exits 0.
+- Schema version is current before the backend service is created/updated.
+
 ## Phase 14: Implement and Apply `backend-service`
 
 Goal: create the backend runtime and wire it to independently managed ingress, registry, messaging, app-config, data, cache, and storage outputs.

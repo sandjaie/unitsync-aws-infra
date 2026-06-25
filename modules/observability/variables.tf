@@ -49,3 +49,21 @@ variable "alb_arn_suffix" {
   type        = string
 }
 
+variable "alb_5xx_threshold" {
+  description = "Number of ALB 5xx responses (sum over 5 min) that triggers the alarm."
+  type        = number
+  default     = 10
+}
+
+variable "alb_unhealthy_host_threshold" {
+  description = "Unhealthy host count at or above which the ALB alarm triggers."
+  type        = number
+  default     = 1
+}
+
+variable "ecs_min_running_tasks" {
+  description = "Alarm when the ECS service has fewer than this many running tasks."
+  type        = number
+  default     = 1
+}
+

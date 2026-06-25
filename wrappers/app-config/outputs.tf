@@ -32,3 +32,8 @@ output "parameter_prefix" {
   description = "Deprecated alias for config_parameter_prefix."
   value       = module.secrets.parameter_prefix
 }
+
+output "runtime_secret_arn" {
+  description = "ARN of the backend runtime Secrets Manager secret."
+  value       = module.secrets.runtime_secret_arn
+}

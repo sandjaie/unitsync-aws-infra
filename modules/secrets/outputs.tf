@@ -32,3 +32,8 @@ output "parameter_prefix" {
   description = "Deprecated alias for config_parameter_prefix."
   value       = local.config_parameter_prefix
 }
+
+output "runtime_secret_arn" {
+  description = "ARN of the backend runtime Secrets Manager secret."
+  value       = aws_secretsmanager_secret.runtime.arn
+}

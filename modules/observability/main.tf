@@ -4,4 +4,116 @@ locals {
   alert_scheduler_rule_name = "${var.name_prefix}-eventbridge-alerts-runner-reg-01"
   discord_lambda_name       = "${var.name_prefix}-lambda-discord-alerts-reg-01"
   log_forwarder_lambda_name = "${var.name_prefix}-lambda-log-forwarder-reg-01"
+
+  alb_5xx_alarm_name       = "${var.name_prefix}-cloudwatch-alarm-alb-5xx-reg-01"
+  alb_unhealthy_alarm_name = "${var.name_prefix}-cloudwatch-alarm-alb-unhealthy-reg-01"
+  ecs_tasks_alarm_name     = "${var.name_prefix}-cloudwatch-alarm-ecs-tasks-reg-01"
 }
+
+# SNS topic that all alarms publish to. Subscriptions (email / Discord lambda /
+# chatbot) are managed out of band so they are not torn down by infra applies; a
+# subscription resource would belong here once the endpoint is decided.
+resource "aws_sns_topic" "this" {
+  name = local.alerts_topic_name
+
+  tags = merge(var.tags, {
+    Name      = local.alerts_topic_name
+    FullName  = local.alerts_topic_name
+    Stack     = "observability"
+    Component = "alerts"
+  })
+}
+
+# ALB 5xx errors: namespace AWS/ApplicationELB, sum over a 5-minute period.
+# Catches the load balancer returning 5xx (backend unavailable / overloaded).
+resource "aws_cloudwatch_metric_alarm" "alb_5xx" {
+  alarm_name          = local.alb_5xx_alarm_name
+  alarm_description   = "ALB is returning HTTP 5xx responses."
+  namespace           = "AWS/ApplicationELB"
+  metric_name         = "HTTPCode_ELB_5XX_Count"
+  statistic           = "Sum"
+  period              = 300
+  evaluation_periods  = 1
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  threshold           = var.alb_5xx_threshold
+  treat_missing_data  = "notBreaching"
+
+  dimensions = {
+    LoadBalancer = var.alb_arn_suffix
+  }
+
+  alarm_actions = [aws_sns_topic.this.arn]
+  ok_actions    = [aws_sns_topic.this.arn]
+
+  tags = merge(var.tags, {
+    Name      = local.alb_5xx_alarm_name
+    FullName  = local.alb_5xx_alarm_name
+    Stack     = "observability"
+    Component = "alb-5xx"
+  })
+}
+
+# ALB unhealthy hosts: target group reporting one or more unhealthy targets.
+resource "aws_cloudwatch_metric_alarm" "alb_unhealthy_hosts" {
+  alarm_name          = local.alb_unhealthy_alarm_name
+  alarm_description   = "ALB has one or more unhealthy targets."
+  namespace           = "AWS/ApplicationELB"
+  metric_name         = "UnHealthyHostCount"
+  statistic           = "Maximum"
+  period              = 300
+  evaluation_periods  = 1
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  threshold           = var.alb_unhealthy_host_threshold
+  treat_missing_data  = "notBreaching"
+
+  dimensions = {
+    LoadBalancer = var.alb_arn_suffix
+  }
+
+  alarm_actions = [aws_sns_topic.this.arn]
+  ok_actions    = [aws_sns_topic.this.arn]
+
+  tags = merge(var.tags, {
+    Name      = local.alb_unhealthy_alarm_name
+    FullName  = local.alb_unhealthy_alarm_name
+    Stack     = "observability"
+    Component = "alb-unhealthy"
+  })
+}
+
+# ECS running task count: the backend service is always-on, so a drop below one
+# running task is an outage. treat_missing_data = "breaching" so a missing
+# metric (service gone entirely) also alerts.
+resource "aws_cloudwatch_metric_alarm" "ecs_running_tasks" {
+  alarm_name          = local.ecs_tasks_alarm_name
+  alarm_description   = "ECS service has fewer than one running task."
+  namespace           = "AWS/ECS"
+  metric_name         = "RunningTaskCount"
+  statistic           = "Minimum"
+  period              = 300
+  evaluation_periods  = 1
+  comparison_operator = "LessThanThreshold"
+  threshold           = var.ecs_min_running_tasks
+  treat_missing_data  = "breaching"
+
+  dimensions = {
+    ClusterName = var.ecs_cluster_name
+    ServiceName = var.ecs_service_name
+  }
+
+  alarm_actions = [aws_sns_topic.this.arn]
+  ok_actions    = [aws_sns_topic.this.arn]
+
+  tags = merge(var.tags, {
+    Name      = local.ecs_tasks_alarm_name
+    FullName  = local.ecs_tasks_alarm_name
+    Stack     = "observability"
+    Component = "ecs-tasks"
+  })
+}
+
+# DEFERRED: RDS (FreeStorageSpace / CPUUtilization / connection count) and SQS
+# DLQ depth (ApproximateNumberOfMessagesVisible) alarms are not created here
+# because this module is not yet wired with the RDS instance id or the queue
+# name. Adding them would require new required inputs fed from terragrunt
+# dependencies (database + queue stacks), which is out of scope for this stub.

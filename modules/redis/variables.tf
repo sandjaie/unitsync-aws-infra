@@ -49,3 +49,15 @@ variable "security_group_id" {
   type        = string
 }
 
+variable "engine_version" {
+  description = "ElastiCache Valkey engine version."
+  type        = string
+  default     = "8.0"
+}
+
+variable "node_type" {
+  description = "ElastiCache node type."
+  type        = string
+  default     = "cache.t4g.micro"
+}
+
