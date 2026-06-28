@@ -34,16 +34,6 @@ variable "tags" {
   default     = {}
 }
 
-variable "ecs_cluster_name" {
-  description = "ECS cluster name."
-  type        = string
-}
-
-variable "ecs_service_name" {
-  description = "ECS service name."
-  type        = string
-}
-
 variable "alb_arn_suffix" {
   description = "ALB ARN suffix."
   type        = string
@@ -60,10 +50,3 @@ variable "alb_unhealthy_host_threshold" {
   type        = number
   default     = 1
 }
-
-variable "ecs_min_running_tasks" {
-  description = "Alarm when the ECS service has fewer than this many running tasks."
-  type        = number
-  default     = 1
-}
-

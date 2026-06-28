@@ -7,15 +7,6 @@ locals {
   env_config = read_terragrunt_config(find_in_parent_folders("env.hcl"))
 }
 
-dependency "backend_service" {
-  config_path = "../backend-service"
-
-  mock_outputs = {
-    ecs_cluster_name = "us-stg-ap-south-1-ecs-cluster-main-reg-01"
-    ecs_service_name = "us-stg-ap-south-1-ecs-service-backend-api-reg-01"
-  }
-}
-
 dependency "ingress" {
   config_path = "../ingress"
 
@@ -29,7 +20,5 @@ terraform {
 }
 
 inputs = merge(local.env_config.locals.common_inputs, {
-  ecs_cluster_name = dependency.backend_service.outputs.ecs_cluster_name
-  ecs_service_name = dependency.backend_service.outputs.ecs_service_name
-  alb_arn_suffix   = dependency.ingress.outputs.alb_arn_suffix
+  alb_arn_suffix = dependency.ingress.outputs.alb_arn_suffix
 })

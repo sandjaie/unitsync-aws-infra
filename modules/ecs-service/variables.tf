@@ -79,8 +79,33 @@ variable "runtime_secret_name" {
   type        = string
 }
 
+variable "runtime_secret_arn" {
+  description = "Concrete Secrets Manager secret ARN for backend runtime secrets."
+  type        = string
+}
+
 variable "config_parameter_prefix" {
   description = "SSM Parameter Store prefix for non-secret backend runtime configuration."
+  type        = string
+}
+
+variable "config_parameter_names" {
+  description = "SSM Parameter Store names for non-secret backend runtime configuration, keyed by env var name."
+  type        = map(string)
+}
+
+variable "base_domain" {
+  description = "Base domain for the environment."
+  type        = string
+}
+
+variable "database_password_secret_arn" {
+  description = "Secrets Manager secret ARN containing the RDS managed master user password JSON."
+  type        = string
+}
+
+variable "redis_auth_token_secret_arn" {
+  description = "Secrets Manager secret ARN containing the Valkey/Redis auth token."
   type        = string
 }
 
@@ -129,7 +154,11 @@ variable "task_memory" {
 variable "image_tag" {
   description = "Container image tag deployed for the backend service."
   type        = string
-  default     = "latest"
+
+  validation {
+    condition     = trimspace(var.image_tag) != "" && var.image_tag != "latest"
+    error_message = "image_tag must be a concrete immutable tag, not latest."
+  }
 }
 
 variable "container_port" {

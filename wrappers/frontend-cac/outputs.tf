@@ -8,11 +8,17 @@ output "cloudfront_domain_name" {
   value       = module.cac_spa.cloudfront_domain_name
 }
 
+output "cloudfront_hosted_zone_id" {
+  description = "CAC CloudFront hosted zone ID for Route 53 alias records."
+  value       = module.cac_spa.cloudfront_hosted_zone_id
+}
+
 output "dns_target" {
   description = "DNS target that the shared-account DNS stack should publish."
   value = {
     record_name = var.cac_domain_name
     target      = module.cac_spa.cloudfront_domain_name
+    zone_id     = module.cac_spa.cloudfront_hosted_zone_id
     routing     = "wildcard-tenant"
   }
 }

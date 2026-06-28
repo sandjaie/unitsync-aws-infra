@@ -33,6 +33,7 @@ locals {
 
   cloudfront_certificate_region = "us-east-1"
   alb_certificate_region        = local.aws_region
+  backend_image_tag             = "bootstrap-placeholder"
 
   extra_tags = {
     Environment = local.env

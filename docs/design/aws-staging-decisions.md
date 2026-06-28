@@ -42,8 +42,6 @@ out under **Core action**.
 Always-on runtime secret keys:
 
 - `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_ACCESS_TOKEN`
-- `PG_PASSWORD`
-- `REDIS_PASSWORD`
 - `PLATFORM_TOTP_ENCRYPTION_KEY` (non-rotating — see below)
 - `MSG91_AUTH_KEY`
 - `SENTRY_BACKEND_DSN`
@@ -81,12 +79,12 @@ SSM/secret keys are removed from the runtime contract.
 secret**, composed once by the controlled deploy/provisioning step:
 
 ```
-postgres://app:<PG_PASSWORD>@<rds-host>:5432/<db>?sslmode=require
+postgres://app:<RDS_PASSWORD>@<rds-host>:5432/<db>?sslmode=require
 ```
 
 - IaC creates the `DATABASE_URL` key name in the runtime secret; the **value** is
-  written by the deploy step, which already holds the RDS endpoint (from the
-  `postgres` stack output) and the app DB password (from the secret store).
+  written by the deploy step, which reads the RDS endpoint and the RDS managed
+  master user secret from the `postgres` stack outputs.
 - RDS forces TLS, so `sslmode=require` is mandatory in the URL.
 - The ECS task definition maps the `DATABASE_URL` secret key straight into the
   container environment. **No discrete `PG_*` env vars, no entrypoint assembly,
@@ -94,7 +92,7 @@ postgres://app:<PG_PASSWORD>@<rds-host>:5432/<db>?sslmode=require
 
 Why this over the alternatives:
 
-- *Compose in the task entrypoint* (ship `PG_PASSWORD` + host/db in SSM, build
+- *Compose in the task entrypoint* (ship password + host/db in SSM, build
   the URL at container boot): works, but adds entrypoint shell logic and a custom
   image concern, and spreads the contract across SSM + Secrets Manager. Rejected
   as the default.
@@ -144,6 +142,8 @@ Created as non-secret config (names owned by IaC; values are plain config):
 - Task role (least privilege, no static AWS keys):
   - S3 read/write on the three staging buckets.
   - `secretsmanager:GetSecretValue` on `/us/<slug>/backend/runtime/*`.
+  - `secretsmanager:GetSecretValue` on the RDS managed password secret and the
+    cache-owned Valkey auth-token secret.
   - `ssm:GetParametersByPath` on `/us/<slug>/backend/config/*`.
   - SQS send on the outbound queue (inert today, granted for readiness).
   - CloudWatch Logs write.

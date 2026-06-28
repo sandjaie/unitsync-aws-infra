@@ -6,7 +6,34 @@ locals {
   # hyphens, must start with a letter. The readable cluster_name above exceeds
   # 40 chars, so we derive a short stable id here and keep the long readable
   # name in tags (Name/FullName).
-  replication_group_id = "us-${var.env_slug}-valkey-core-01"
+  replication_group_id  = "us-${var.env_slug}-valkey-core-01"
+  auth_secret_name      = "/${var.project_prefix}/${var.env_slug}/cache/valkey/auth-token"
+  auth_secret_full_name = "${var.name_prefix}-secrets-manager-valkey-auth-token-reg-01"
+}
+
+resource "random_password" "auth_token" {
+  length  = 32
+  special = false
+}
+
+resource "aws_secretsmanager_secret" "auth_token" {
+  name        = local.auth_secret_name
+  description = "UnitSync Valkey auth token (${var.env})."
+
+  recovery_window_in_days = 7
+
+  tags = merge(var.tags, {
+    Name      = local.auth_secret_full_name
+    FullName  = local.auth_secret_full_name
+    Stack     = "cache"
+    Component = "valkey-auth"
+    DataClass = "restricted"
+  })
+}
+
+resource "aws_secretsmanager_secret_version" "auth_token" {
+  secret_id     = aws_secretsmanager_secret.auth_token.id
+  secret_string = random_password.auth_token.result
 }
 
 # Private subnet group for the Valkey cluster. Placing the cluster in private
@@ -27,9 +54,6 @@ resource "aws_elasticache_subnet_group" "this" {
 # ElastiCache Valkey (engine decision §1: Valkey is the chosen engine even though
 # the module dir is named "redis"). Single-node staging cluster.
 #
-# auth_token / REDIS_PASSWORD is intentionally left UNSET for staging: access is
-# controlled by the security group (SG-restricted, private subnets) plus
-# transit-encryption (TLS). Core can enable an auth_token later if required.
 resource "aws_elasticache_replication_group" "this" {
   replication_group_id = local.replication_group_id
   description          = local.cluster_name
@@ -47,6 +71,7 @@ resource "aws_elasticache_replication_group" "this" {
 
   at_rest_encryption_enabled = true
   transit_encryption_enabled = true
+  auth_token                 = random_password.auth_token.result
 
   tags = merge(var.tags, {
     Name      = local.cluster_name

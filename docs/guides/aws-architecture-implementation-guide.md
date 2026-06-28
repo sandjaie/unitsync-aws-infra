@@ -643,7 +643,7 @@ traffic (decision G5).
 `postgres` and `app-config` exist, run it once as a Fargate `RunTask` against RDS:
 
 - It connects to `jdbc:postgresql://<rds-endpoint>:5432/unitsync?sslmode=require`
-  as user `app`; the password is injected from the runtime secret (`PG_PASSWORD`).
+  as user `app`; the password is injected from the RDS managed master user secret.
 - Backend rollout in Phase 14 is gated on a successful `migrate`.
 
 Gate:

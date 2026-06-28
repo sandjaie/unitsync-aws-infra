@@ -212,12 +212,16 @@ Initial backend runtime secret keys:
 WHATSAPP_APP_SECRET
 WHATSAPP_VERIFY_TOKEN
 WHATSAPP_ACCESS_TOKEN
-PG_PASSWORD
-REDIS_PASSWORD
+DATABASE_URL
+SESSION_SECRET
 PLATFORM_TOTP_ENCRYPTION_KEY
 MSG91_AUTH_KEY
 SENTRY_BACKEND_DSN
 ```
+
+Database and cache credentials are owned by their service stacks: RDS uses its
+managed master user secret, and Valkey creates a cache-owned auth-token secret
+that ECS injects as `REDIS_PASSWORD`.
 
 `PLATFORM_TOTP_ENCRYPTION_KEY` must not be rotated without an application migration because it protects enrolled operator TOTP data.
 

@@ -7,14 +7,15 @@ locals {
 
   alb_5xx_alarm_name       = "${var.name_prefix}-cloudwatch-alarm-alb-5xx-reg-01"
   alb_unhealthy_alarm_name = "${var.name_prefix}-cloudwatch-alarm-alb-unhealthy-reg-01"
-  ecs_tasks_alarm_name     = "${var.name_prefix}-cloudwatch-alarm-ecs-tasks-reg-01"
 }
 
 # SNS topic that all alarms publish to. Subscriptions (email / Discord lambda /
 # chatbot) are managed out of band so they are not torn down by infra applies; a
 # subscription resource would belong here once the endpoint is decided.
+#trivy:ignore:AWS-0136 AWS-managed SNS key is used for day-one cost/control simplicity.
 resource "aws_sns_topic" "this" {
-  name = local.alerts_topic_name
+  name              = local.alerts_topic_name
+  kms_master_key_id = "alias/aws/sns"
 
   tags = merge(var.tags, {
     Name      = local.alerts_topic_name
@@ -81,39 +82,10 @@ resource "aws_cloudwatch_metric_alarm" "alb_unhealthy_hosts" {
   })
 }
 
-# ECS running task count: the backend service is always-on, so a drop below one
-# running task is an outage. treat_missing_data = "breaching" so a missing
-# metric (service gone entirely) also alerts.
-resource "aws_cloudwatch_metric_alarm" "ecs_running_tasks" {
-  alarm_name          = local.ecs_tasks_alarm_name
-  alarm_description   = "ECS service has fewer than one running task."
-  namespace           = "AWS/ECS"
-  metric_name         = "RunningTaskCount"
-  statistic           = "Minimum"
-  period              = 300
-  evaluation_periods  = 1
-  comparison_operator = "LessThanThreshold"
-  threshold           = var.ecs_min_running_tasks
-  treat_missing_data  = "breaching"
-
-  dimensions = {
-    ClusterName = var.ecs_cluster_name
-    ServiceName = var.ecs_service_name
-  }
-
-  alarm_actions = [aws_sns_topic.this.arn]
-  ok_actions    = [aws_sns_topic.this.arn]
-
-  tags = merge(var.tags, {
-    Name      = local.ecs_tasks_alarm_name
-    FullName  = local.ecs_tasks_alarm_name
-    Stack     = "observability"
-    Component = "ecs-tasks"
-  })
-}
-
 # DEFERRED: RDS (FreeStorageSpace / CPUUtilization / connection count) and SQS
 # DLQ depth (ApproximateNumberOfMessagesVisible) alarms are not created here
 # because this module is not yet wired with the RDS instance id or the queue
 # name. Adding them would require new required inputs fed from terragrunt
 # dependencies (database + queue stacks), which is out of scope for this stub.
+# ECS RunningTaskCount is also deferred because it requires Container Insights,
+# which is intentionally disabled for day-one cost control.

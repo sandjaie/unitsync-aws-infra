@@ -341,10 +341,12 @@ resource "aws_vpc_security_group_ingress_rule" "alb_https" {
 }
 
 resource "aws_vpc_security_group_egress_rule" "alb_all" {
-  security_group_id = aws_security_group.alb.id
-  description       = "All egress."
-  cidr_ipv4         = "0.0.0.0/0"
-  ip_protocol       = "-1"
+  security_group_id            = aws_security_group.alb.id
+  description                  = "Backend app port to backend SG."
+  referenced_security_group_id = aws_security_group.backend.id
+  ip_protocol                  = "tcp"
+  from_port                    = 3000
+  to_port                      = 3000
 }
 
 resource "aws_security_group" "backend" {
@@ -369,6 +371,7 @@ resource "aws_vpc_security_group_ingress_rule" "backend_from_alb" {
   to_port                      = 3000
 }
 
+#trivy:ignore:AWS-0104 Backend calls public AWS APIs and third-party APIs; restrict by IAM and app config.
 resource "aws_vpc_security_group_egress_rule" "backend_all" {
   security_group_id = aws_security_group.backend.id
   description       = "All egress."
@@ -398,13 +401,6 @@ resource "aws_vpc_security_group_ingress_rule" "database_from_backend" {
   to_port                      = 5432
 }
 
-resource "aws_vpc_security_group_egress_rule" "database_all" {
-  security_group_id = aws_security_group.database.id
-  description       = "All egress."
-  cidr_ipv4         = "0.0.0.0/0"
-  ip_protocol       = "-1"
-}
-
 resource "aws_security_group" "redis" {
   name        = local.security_group_names.cache
   description = "ElastiCache inbound from backend only."
@@ -425,11 +421,4 @@ resource "aws_vpc_security_group_ingress_rule" "redis_from_backend" {
   ip_protocol                  = "tcp"
   from_port                    = 6379
   to_port                      = 6379
-}
-
-resource "aws_vpc_security_group_egress_rule" "redis_all" {
-  security_group_id = aws_security_group.redis.id
-  description       = "All egress."
-  cidr_ipv4         = "0.0.0.0/0"
-  ip_protocol       = "-1"
 }

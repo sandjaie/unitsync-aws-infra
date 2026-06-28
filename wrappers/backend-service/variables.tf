@@ -65,8 +65,28 @@ variable "runtime_secret_name" {
   description = "Secrets Manager secret name for backend runtime secrets."
   type        = string
 }
+variable "runtime_secret_arn" {
+  description = "Concrete Secrets Manager secret ARN for backend runtime secrets."
+  type        = string
+}
 variable "config_parameter_prefix" {
   description = "SSM Parameter Store prefix for non-secret backend runtime configuration."
+  type        = string
+}
+variable "config_parameter_names" {
+  description = "SSM Parameter Store names for non-secret backend runtime configuration, keyed by env var name."
+  type        = map(string)
+}
+variable "base_domain" {
+  description = "Base domain for the environment."
+  type        = string
+}
+variable "database_password_secret_arn" {
+  description = "Secrets Manager secret ARN containing the RDS managed master user password JSON."
+  type        = string
+}
+variable "redis_auth_token_secret_arn" {
+  description = "Secrets Manager secret ARN containing the Valkey auth token."
   type        = string
 }
 variable "database_endpoint" {
@@ -87,5 +107,9 @@ variable "uploads_bucket_name" {
 }
 variable "reports_bucket_name" {
   description = "S3 bucket name for generated reports."
+  type        = string
+}
+variable "image_tag" {
+  description = "Concrete immutable backend image tag to deploy."
   type        = string
 }

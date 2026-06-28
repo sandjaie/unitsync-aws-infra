@@ -1,5 +1,6 @@
 locals {
-  zone_lookup_name = var.domain_name
+  zone_lookup_name          = var.domain_name
+  cloudfront_hosted_zone_id = "Z2FDTNDATAQYW2"
 
   # This module owns NO Route 53 resources. DNS provisioning stays in the shared
   # account (decisions §2): workload stacks only describe the records they need,
@@ -22,7 +23,7 @@ locals {
       type    = "A"
       routing = "alias-wildcard-tenant"
       target  = var.cac_cf_domain
-      zone_id = null
+      zone_id = local.cloudfront_hosted_zone_id
       surface = "cac"
     },
     {
@@ -30,7 +31,7 @@ locals {
       type    = "A"
       routing = "alias"
       target  = var.admin_cf_domain
-      zone_id = null
+      zone_id = local.cloudfront_hosted_zone_id
       surface = "platform-admin"
     },
     {
@@ -38,7 +39,7 @@ locals {
       type    = "A"
       routing = "alias"
       target  = var.docs_cf_domain
-      zone_id = null
+      zone_id = local.cloudfront_hosted_zone_id
       surface = "docs"
     },
   ]

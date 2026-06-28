@@ -8,17 +8,15 @@ locals {
   # itself is a single JSON blob in Secrets Manager keyed by these names.
   #
   # DATABASE_URL is first-class here (decision G1): the app reads only DATABASE_URL,
-  # composed as postgres://app:<PG_PASSWORD>@<rds-host>:5432/<db>?sslmode=require by
+  # composed as postgres://app:<RDS_PASSWORD>@<rds-host>:5432/<db>?sslmode=require by
   # the controlled deploy step. The discrete PGHOST/PGPORT/PGDATABASE/PG_USER path
-  # has been removed from the config contract. PG_PASSWORD is retained as the source
-  # value the deploy step uses to compose DATABASE_URL.
+  # has been removed from the config contract. The RDS password source of truth is
+  # the managed master user secret output by the postgres stack.
   base_runtime_secret_keys = [
     "WHATSAPP_APP_SECRET",
     "WHATSAPP_VERIFY_TOKEN",
     "WHATSAPP_ACCESS_TOKEN",
-    "PG_PASSWORD",
     "DATABASE_URL",
-    "REDIS_PASSWORD",
     "PLATFORM_TOTP_ENCRYPTION_KEY",
     "MSG91_AUTH_KEY",
     "SENTRY_BACKEND_DSN",

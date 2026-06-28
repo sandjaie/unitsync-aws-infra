@@ -45,6 +45,7 @@ resource "aws_s3_bucket_public_access_block" "this" {
 }
 
 # SSE-S3 (AES256) per decision G4.
+#trivy:ignore:AWS-0132 SSE-S3 is an explicit day-one cost/control decision; no customer-managed KMS for staging.
 resource "aws_s3_bucket_server_side_encryption_configuration" "this" {
   bucket = aws_s3_bucket.this.id
 
@@ -52,7 +53,6 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "this" {
     apply_server_side_encryption_by_default {
       sse_algorithm = "AES256"
     }
-    bucket_key_enabled = true
   }
 }
 
@@ -66,6 +66,7 @@ resource "aws_cloudfront_origin_access_control" "this" {
   signing_protocol                  = "sigv4"
 }
 
+#trivy:ignore:AWS-0011 WAF is intentionally deferred for day-one cost control.
 resource "aws_cloudfront_distribution" "this" {
   enabled             = true
   is_ipv6_enabled     = true

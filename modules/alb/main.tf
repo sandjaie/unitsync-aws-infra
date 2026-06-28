@@ -11,13 +11,15 @@ locals {
 
 # Internet-facing Application Load Balancer fronting the backend API. Lives in the
 # public subnets; the only resource allowed 0.0.0.0/0 ingress (80/443).
+#trivy:ignore:AWS-0053 Public API ingress is intentional for the internet-facing backend ALB.
 resource "aws_lb" "this" {
   name               = local.physical_name
   load_balancer_type = "application"
   internal           = false
 
-  subnets         = var.public_subnet_ids
-  security_groups = [var.security_group_id]
+  subnets                    = var.public_subnet_ids
+  security_groups            = [var.security_group_id]
+  drop_invalid_header_fields = true
 
   tags = merge(var.tags, {
     Name      = local.physical_name

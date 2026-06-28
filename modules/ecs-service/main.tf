@@ -4,7 +4,6 @@ locals {
   task_family  = "${var.name_prefix}-ecs-task-backend-api-reg-01"
   network_mode = var.assign_public_ip ? "public-subnet-public-ip" : "private-subnet"
 
-  runtime_secret_name     = var.runtime_secret_name
   config_parameter_prefix = var.config_parameter_prefix
 
   # Readable names for the runtime components.
@@ -16,16 +15,6 @@ locals {
   backend_container   = "backend-api"
   flyway_container    = "flyway-migrate"
   backend_image       = "${var.repository_url}:${var.image_tag}"
-
-  # Construct the runtime secret ARN from its name so the agent and the task role
-  # can read it. The :* suffix matches the random 6-char id Secrets Manager
-  # appends to the secret ARN at create time.
-  runtime_secret_arn = "arn:aws:secretsmanager:${var.aws_region}:*:secret:${var.runtime_secret_name}-*"
-
-  # Base ARN (no random suffix) used to build container `secrets` valueFrom
-  # references of the form <arn>:<JSON-KEY>::. The deploy step resolves the real
-  # suffixed ARN; this keeps the task definition shape correct in IaC.
-  runtime_secret_value_from = "arn:aws:secretsmanager:${var.aws_region}:*:secret:${var.runtime_secret_name}"
 
   # SSM config parameters the backend reads at start. The agent injects these as
   # env vars; the task role can also fetch them at runtime.
@@ -42,6 +31,49 @@ locals {
     "arn:aws:s3:::${var.uploads_bucket_name}/*",
     "arn:aws:s3:::${var.reports_bucket_name}/*",
   ]
+
+  generated_environment = {
+    NODE_ENV                        = "production"
+    UNITSYNC_ENV                    = var.env
+    PORT                            = tostring(var.container_port)
+    LOG_LEVEL                       = "info"
+    BASE_DOMAIN                     = var.base_domain
+    MULTI_SOCIETY_HOSTING           = "true"
+    DNS_PROVISIONING_ENABLED        = "false"
+    AWS_REGION                      = var.aws_region
+    WHATSAPP_TOKEN_CHECK_TIMEOUT_MS = "10000"
+    REDIS_HOST                      = var.redis_endpoint
+    REDIS_PORT                      = "6379"
+    REDIS_TLS                       = "true"
+    REDIS_CA_CERT_PATH              = ""
+    MEDIA_BUCKET                    = var.media_bucket_name
+    MEDIA_STORAGE_MODE              = "s3"
+    BULK_UPLOAD_STORAGE_MODE        = "s3"
+    BULK_UPLOAD_UPLOADS_BUCKET      = var.uploads_bucket_name
+    BULK_UPLOAD_REPORTS_BUCKET      = var.reports_bucket_name
+    BULK_UPLOAD_WORKER_INTERVAL_MS  = "2000"
+    BULK_UPLOAD_STALE_JOB_MINUTES   = "5"
+    EMAIL_DELIVERY_MODE             = "whatsapp_only"
+    EMAIL_PROVIDER                  = "disabled"
+    EMAIL_FROM_ADDRESS              = ""
+    EMAIL_TIMEOUT_MS                = "10000"
+    EMAIL_DRY_RUN                   = "false"
+    SMS_FALLBACK_ENABLED            = "false"
+    SMS_PROVIDER_TIMEOUT_MS         = "10000"
+    SENTRY_ENVIRONMENT              = var.env
+    SENTRY_TRACES_SAMPLE_RATE       = "0"
+    ENABLE_API_DOCS                 = ""
+    ENABLE_DEV_ROUTES               = ""
+    DEV_ROUTES_ALLOWED_IPS          = ""
+  }
+
+  ssm_config_secret_entries = [
+    for key, parameter_name in var.config_parameter_names : {
+      name      = key
+      valueFrom = parameter_name
+    }
+    if !contains(keys(local.generated_environment), key)
+  ]
 }
 
 # --------------------------------------------------------------------------- #
@@ -50,11 +82,6 @@ locals {
 
 resource "aws_ecs_cluster" "this" {
   name = local.cluster_name
-
-  setting {
-    name  = "containerInsights"
-    value = "enabled"
-  }
 
   tags = merge(var.tags, {
     Name      = local.cluster_name
@@ -110,8 +137,8 @@ data "aws_iam_policy_document" "ecs_tasks_assume" {
 
 # --------------------------------------------------------------------------- #
 # IAM: execution role
-# Used by the ECS agent to pull the image, write logs, and fetch the runtime
-# secret / SSM config so it can inject env vars before the container starts.
+# Used by the ECS agent to pull the image, write logs, and fetch Secrets Manager
+# / SSM values so it can inject env vars before the container starts.
 # --------------------------------------------------------------------------- #
 
 resource "aws_iam_role" "execution" {
@@ -136,10 +163,14 @@ resource "aws_iam_role_policy_attachment" "execution_managed" {
 # env at task start.
 data "aws_iam_policy_document" "execution_inline" {
   statement {
-    sid       = "ReadRuntimeSecret"
-    effect    = "Allow"
-    actions   = ["secretsmanager:GetSecretValue"]
-    resources = [local.runtime_secret_arn]
+    sid     = "ReadRuntimeSecret"
+    effect  = "Allow"
+    actions = ["secretsmanager:GetSecretValue"]
+    resources = [
+      var.runtime_secret_arn,
+      var.database_password_secret_arn,
+      var.redis_auth_token_secret_arn,
+    ]
   }
 
   statement {
@@ -195,12 +226,16 @@ data "aws_iam_policy_document" "task_inline" {
     resources = local.bucket_arns
   }
 
-  # Read the runtime secret directly (in addition to env injection).
+  # Read service secrets directly if the application needs AWS SDK access.
   statement {
-    sid       = "ReadRuntimeSecret"
-    effect    = "Allow"
-    actions   = ["secretsmanager:GetSecretValue"]
-    resources = [local.runtime_secret_arn]
+    sid     = "ReadRuntimeSecret"
+    effect  = "Allow"
+    actions = ["secretsmanager:GetSecretValue"]
+    resources = [
+      var.runtime_secret_arn,
+      var.database_password_secret_arn,
+      var.redis_auth_token_secret_arn,
+    ]
   }
 
   # Read SSM config parameters under the backend config prefix.
@@ -273,30 +308,29 @@ resource "aws_ecs_task_definition" "backend" {
         },
       ]
 
-      # Representative secret keys mapped straight from the runtime secret. The
-      # deploy step composes DATABASE_URL into the secret (decision G1).
-      secrets = [
+      # Runtime secrets plus remaining SSM-backed config values. Generated config
+      # values that this stack knows are injected via environment below.
+      secrets = concat([
         {
           name      = "DATABASE_URL"
-          valueFrom = "${local.runtime_secret_value_from}:DATABASE_URL::"
+          valueFrom = "${var.runtime_secret_arn}:DATABASE_URL::"
         },
         {
           name      = "SESSION_SECRET"
-          valueFrom = "${local.runtime_secret_value_from}:SESSION_SECRET::"
+          valueFrom = "${var.runtime_secret_arn}:SESSION_SECRET::"
         },
-      ]
+        {
+          name      = "REDIS_PASSWORD"
+          valueFrom = var.redis_auth_token_secret_arn
+        },
+      ], local.ssm_config_secret_entries)
 
-      # Representative non-secret config refs (the agent also injects the full
-      # set from the SSM config prefix at task start).
+      # Non-secret config values this stack can generate from dependency outputs.
       environment = [
-        {
-          name  = "NODE_ENV"
-          value = "production"
-        },
-        {
-          name  = "AWS_REGION"
-          value = var.aws_region
-        },
+        for key, value in local.generated_environment : {
+          name  = key
+          value = value
+        }
       ]
 
       healthCheck = {
@@ -380,7 +414,7 @@ resource "aws_ecs_task_definition" "flyway" {
       essential = true
 
       # Run migrations against RDS. The JDBC URL targets the database endpoint;
-      # the DB user/password are injected from the runtime secret.
+      # the DB password is injected from the RDS managed master user secret.
       command = [
         "-url=jdbc:postgresql://${var.database_endpoint}:5432/unitsync?sslmode=require",
         "-user=app",
@@ -390,7 +424,7 @@ resource "aws_ecs_task_definition" "flyway" {
       secrets = [
         {
           name      = "FLYWAY_PASSWORD"
-          valueFrom = "${local.runtime_secret_value_from}:PG_PASSWORD::"
+          valueFrom = "${var.database_password_secret_arn}:password::"
         },
       ]
 

@@ -64,6 +64,7 @@ resource "aws_s3_bucket_public_access_block" "this" {
 # needs no extra kms:GenerateDataKey/Decrypt grant for presigned PUT/GET, so
 # presigned uploads/downloads do not 403. If this is ever switched to SSE-KMS,
 # the backend task role must be granted those KMS actions on the bucket key.
+#trivy:ignore:AWS-0132 SSE-S3 is an explicit day-one cost/control decision; no customer-managed KMS for staging.
 resource "aws_s3_bucket_server_side_encryption_configuration" "this" {
   for_each = local.buckets
 
@@ -73,7 +74,6 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "this" {
     apply_server_side_encryption_by_default {
       sse_algorithm = "AES256"
     }
-    bucket_key_enabled = true
   }
 }
 
