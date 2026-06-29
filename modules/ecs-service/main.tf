@@ -32,6 +32,8 @@ locals {
     "arn:aws:s3:::${var.reports_bucket_name}/*",
   ]
 
+  # Codex PR#3 (P1, valid): SSM/IAM grants do not inject env vars — the task
+  # definition must declare them. Fixed in 30db989.
   generated_environment = {
     NODE_ENV                        = "production"
     UNITSYNC_ENV                    = var.env
@@ -308,8 +310,8 @@ resource "aws_ecs_task_definition" "backend" {
         },
       ]
 
-      # Runtime secrets plus remaining SSM-backed config values. Generated config
-      # values that this stack knows are injected via environment below.
+      # Codex PR#3 (P1, valid): ECS valueFrom requires a concrete secret ARN
+      # (no account/* wildcards). Wired from app-config output; fixed in 30db989.
       secrets = concat([
         {
           name      = "DATABASE_URL"

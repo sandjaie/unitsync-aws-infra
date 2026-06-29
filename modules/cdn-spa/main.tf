@@ -45,6 +45,8 @@ resource "aws_s3_bucket_public_access_block" "this" {
 }
 
 # SSE-S3 (AES256) per decision G4.
+# Codex PR#3 (P1, valid): bucket_key_enabled is SSE-KMS only — do not set it
+# alongside AES256. Removed in 30db989.
 #trivy:ignore:AWS-0132 SSE-S3 is an explicit day-one cost/control decision; no customer-managed KMS for staging.
 resource "aws_s3_bucket_server_side_encryption_configuration" "this" {
   bucket = aws_s3_bucket.this.id

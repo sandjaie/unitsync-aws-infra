@@ -84,9 +84,11 @@ resource "aws_cloudwatch_metric_alarm" "alb_unhealthy_hosts" {
 }
 
 # ECS live task count: the backend service is always-on, so a drop below one live
-# task is an outage. LiveTaskCount is published under AWS/ECS (no Container
-# Insights required). treat_missing_data = "breaching" so a missing metric (service
-# gone entirely) also alerts.
+# task is an outage. Codex PR#3 (P2, valid): RunningTaskCount is not published
+# under AWS/ECS without Container Insights; use LiveTaskCount instead. Broken
+# alarm removed in 30db989, corrected alarm added in dc7dabe.
+# treat_missing_data = "breaching" so a missing metric (service gone entirely)
+# also alerts.
 resource "aws_cloudwatch_metric_alarm" "ecs_live_tasks" {
   alarm_name          = local.ecs_tasks_alarm_name
   alarm_description   = "ECS service has fewer than one live task."
