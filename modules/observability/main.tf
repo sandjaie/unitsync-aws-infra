@@ -7,6 +7,7 @@ locals {
 
   alb_5xx_alarm_name       = "${var.name_prefix}-cloudwatch-alarm-alb-5xx-reg-01"
   alb_unhealthy_alarm_name = "${var.name_prefix}-cloudwatch-alarm-alb-unhealthy-reg-01"
+  ecs_tasks_alarm_name     = "${var.name_prefix}-cloudwatch-alarm-ecs-tasks-reg-01"
 }
 
 # SNS topic that all alarms publish to. Subscriptions (email / Discord lambda /
@@ -82,10 +83,40 @@ resource "aws_cloudwatch_metric_alarm" "alb_unhealthy_hosts" {
   })
 }
 
+# ECS live task count: the backend service is always-on, so a drop below one live
+# task is an outage. LiveTaskCount is published under AWS/ECS (no Container
+# Insights required). treat_missing_data = "breaching" so a missing metric (service
+# gone entirely) also alerts.
+resource "aws_cloudwatch_metric_alarm" "ecs_live_tasks" {
+  alarm_name          = local.ecs_tasks_alarm_name
+  alarm_description   = "ECS service has fewer than one live task."
+  namespace           = "AWS/ECS"
+  metric_name         = "LiveTaskCount"
+  statistic           = "Minimum"
+  period              = 300
+  evaluation_periods  = 1
+  comparison_operator = "LessThanThreshold"
+  threshold           = var.ecs_min_live_tasks
+  treat_missing_data  = "breaching"
+
+  dimensions = {
+    ClusterName = var.ecs_cluster_name
+    ServiceName = var.ecs_service_name
+  }
+
+  alarm_actions = [aws_sns_topic.this.arn]
+  ok_actions    = [aws_sns_topic.this.arn]
+
+  tags = merge(var.tags, {
+    Name      = local.ecs_tasks_alarm_name
+    FullName  = local.ecs_tasks_alarm_name
+    Stack     = "observability"
+    Component = "ecs-tasks"
+  })
+}
+
 # DEFERRED: RDS (FreeStorageSpace / CPUUtilization / connection count) and SQS
 # DLQ depth (ApproximateNumberOfMessagesVisible) alarms are not created here
 # because this module is not yet wired with the RDS instance id or the queue
 # name. Adding them would require new required inputs fed from terragrunt
 # dependencies (database + queue stacks), which is out of scope for this stub.
-# ECS RunningTaskCount is also deferred because it requires Container Insights,
-# which is intentionally disabled for day-one cost control.
