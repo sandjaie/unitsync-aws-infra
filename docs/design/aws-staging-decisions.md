@@ -22,6 +22,12 @@ out under **Core action**.
   an SSM config parameter in staging.
 - Workload stacks only **output** DNS targets; the shared account publishes the
   `*.stg.unitsync.one` wildcard and ACM validation records.
+- **Registrar cutover deferred:** `unitsync.one` still uses Namecheap nameservers
+  during initial staging deployment. Route 53 hosted zone and ACM validation
+  CNAMEs are prepared in the shared account; flip nameservers at Namecheap to the
+  Route 53 delegation set **after** application deployment, then wait for ACM
+  `ISSUED` and publish application alias records. Operational steps:
+  `envs/staging/certificates/README.md` (section *Registrar cutover deferred*).
 
 ## 3. SQS + EventBridge are inert for staging
 
