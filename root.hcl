@@ -19,7 +19,9 @@ locals {
   use_local_modules_default = local.env_config.locals.use_local_modules_default
   use_local_modules         = lower(get_env("INFRA_LOCAL_MODULES", tostring(local.use_local_modules_default))) == "true"
 
-  module_source_prefix = local.use_local_modules ? "${get_repo_root()}/wrappers" : "git::https://github.com/sandjaie/unitsync-aws-infra.git//wrappers"
+  # Local stacks clone the full repo via git::file so wrapper paths such as
+  # ${path.module}/../../modules/* resolve inside the Terragrunt cache.
+  module_source_prefix = local.use_local_modules ? "git::file://${get_repo_root()}//wrappers" : "git::https://github.com/sandjaie/unitsync-aws-infra.git//wrappers"
   module_source_suffix = local.use_local_modules ? "" : "?ref=${local.module_ref}"
 
   common_tags = merge(
@@ -56,7 +58,7 @@ remote_state {
 
 generate "versions" {
   path      = "versions.tf"
-  if_exists = "overwrite_terragrunt"
+  if_exists = "overwrite"
   contents  = <<EOF
 terraform {
   required_version = ">= 1.12.0, < 1.13.0"
