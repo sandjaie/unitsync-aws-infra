@@ -41,7 +41,7 @@ repos:
         entry: python3 scripts/generate-env-stack-readmes.py --env staging
         language: system
         pass_filenames: false
-        files: ^(envs/staging/.*\.hcl|wrappers/.*/outputs\.tf|scripts/env-stack-metadata\.yaml|scripts/generate-env-stack-readmes\.py)$
+        files: ^(envs/staging/.*\.hcl|wrappers/.*/outputs\.tf|scripts/env-stack-metadata\.json|scripts/generate-env-stack-readmes\.py)$
 
       - id: terraform-docs-modules
         name: terraform-docs modules

@@ -4,15 +4,14 @@
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-import yaml
-
 REPO_ROOT = Path(__file__).resolve().parent.parent
-METADATA_PATH = REPO_ROOT / "scripts" / "env-stack-metadata.yaml"
+METADATA_PATH = REPO_ROOT / "scripts" / "env-stack-metadata.json"
 BEGIN_MARKER = "<!-- BEGIN_STACK_DOCS -->"
 END_MARKER = "<!-- END_STACK_DOCS -->"
 INDEX_BEGIN = "<!-- BEGIN_ENV_STACK_INDEX -->"
@@ -46,7 +45,7 @@ class Stack:
 
 def load_metadata() -> dict:
     with METADATA_PATH.open(encoding="utf-8") as handle:
-        return yaml.safe_load(handle)
+        return json.load(handle)
 
 
 def normalize_dependency_path(config_path: str, stack_dir: Path) -> str:

@@ -141,7 +141,7 @@ Hooks cover OpenTofu formatting, Terragrunt HCL formatting/validation, TFLint, T
 
 ### Stack documentation
 
-Env stack READMEs under `envs/staging/*/README.md` are generated from Terragrunt dependencies and `wrappers/*/outputs.tf`. Curated summaries and notes live in `scripts/env-stack-metadata.yaml`.
+Env stack READMEs under `envs/staging/*/README.md` are generated from Terragrunt dependencies and `wrappers/*/outputs.tf`. Curated summaries and notes live in `scripts/env-stack-metadata.json`.
 
 ```bash
 # Regenerate staging stack READMEs
@@ -154,4 +154,4 @@ python3 scripts/generate-env-stack-readmes.py --env staging --check
 ./scripts/terraform-docs-modules.sh
 ```
 
-Edit hand-written stack context in `scripts/env-stack-metadata.yaml`. Do not edit generated sections between `<!-- BEGIN_STACK_DOCS -->` markers.
+Edit hand-written stack context in `scripts/env-stack-metadata.json`. Do not edit generated sections between `<!-- BEGIN_STACK_DOCS -->` markers.
