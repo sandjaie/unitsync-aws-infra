@@ -97,6 +97,8 @@ terragrunt hcl format --check
 terragrunt hcl validate
 tflint --recursive --config .tflint.hcl
 trivy config --exit-code 1 --severity HIGH,CRITICAL --skip-dirs .terraform --skip-dirs .terragrunt-cache .
+python3 scripts/generate-env-stack-readmes.py --env staging --check
+bash scripts/terraform-docs-modules.sh --check
 ```
 
 For wrapper/module contract changes, also validate modules:

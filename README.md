@@ -137,4 +137,21 @@ Run all hooks:
 pre-commit run --all-files
 ```
 
-Hooks cover OpenTofu formatting, Terragrunt HCL formatting/validation, TFLint, and Trivy IaC scanning.
+Hooks cover OpenTofu formatting, Terragrunt HCL formatting/validation, TFLint, Trivy IaC scanning, env stack README generation, and `terraform-docs` for `modules/`.
+
+### Stack documentation
+
+Env stack READMEs under `envs/staging/*/README.md` are generated from Terragrunt dependencies and `wrappers/*/outputs.tf`. Curated summaries and notes live in `scripts/env-stack-metadata.yaml`.
+
+```bash
+# Regenerate staging stack READMEs
+python3 scripts/generate-env-stack-readmes.py --env staging
+
+# Verify docs are current (CI-friendly)
+python3 scripts/generate-env-stack-readmes.py --env staging --check
+
+# Regenerate atomic module READMEs (terraform-docs)
+./scripts/terraform-docs-modules.sh
+```
+
+Edit hand-written stack context in `scripts/env-stack-metadata.yaml`. Do not edit generated sections between `<!-- BEGIN_STACK_DOCS -->` markers.
