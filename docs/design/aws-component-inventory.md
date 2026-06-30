@@ -65,16 +65,19 @@ Private Fargate without NAT would require VPC endpoints for ECR API, ECR Docker,
 
 Container registry is shared infrastructure:
 
-- Use one private ECR repository in the shared account for backend images.
-- Staging and production ECS services consume images from the same repository by immutable tag or digest.
+- Use one private ECR repository in the shared account for backend images, plus
+  a second private ECR repository for the dedicated Flyway migrator image
+  (Flyway CLI + this release's SQL migration files, decision G5).
+- Staging and production ECS services consume images from the same repositories by immutable tag or digest.
 - Separate environment rollout is controlled by the ECS task definition image reference, not by separate registries.
-- Configure repository lifecycle policy and scan-on-push.
+- Configure repository lifecycle policy and scan-on-push for both repositories.
 - The shared registry stack accepts staging and production account IDs for cross-account pull permissions.
 
-Recommended shared repository name:
+Recommended shared repository names:
 
 ```text
 us-shared-ap-south-1-ecr-repository-backend-api-reg-01
+us-shared-ap-south-1-ecr-repository-migrate-reg-01
 ```
 
 Initial backend shape:
@@ -212,12 +215,16 @@ Initial backend runtime secret keys:
 WHATSAPP_APP_SECRET
 WHATSAPP_VERIFY_TOKEN
 WHATSAPP_ACCESS_TOKEN
-PG_PASSWORD
-REDIS_PASSWORD
+DATABASE_URL
+SESSION_SECRET
 PLATFORM_TOTP_ENCRYPTION_KEY
 MSG91_AUTH_KEY
 SENTRY_BACKEND_DSN
 ```
+
+Database and cache credentials are owned by their service stacks: RDS uses its
+managed master user secret, and Valkey creates a cache-owned auth-token secret
+that ECS injects as `REDIS_PASSWORD`.
 
 `PLATFORM_TOTP_ENCRYPTION_KEY` must not be rotated without an application migration because it protects enrolled operator TOTP data.
 

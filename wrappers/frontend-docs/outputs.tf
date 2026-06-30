@@ -8,10 +8,16 @@ output "cloudfront_domain_name" {
   value       = module.docs_site.cloudfront_domain_name
 }
 
+output "cloudfront_hosted_zone_id" {
+  description = "Docs site CloudFront hosted zone ID for Route 53 alias records."
+  value       = module.docs_site.cloudfront_hosted_zone_id
+}
+
 output "dns_target" {
   description = "DNS target that the shared-account DNS stack should publish."
   value = {
     record_name = var.docs_domain_name
     target      = module.docs_site.cloudfront_domain_name
+    zone_id     = module.docs_site.cloudfront_hosted_zone_id
   }
 }

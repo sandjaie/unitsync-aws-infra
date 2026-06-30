@@ -20,7 +20,8 @@ dependency "ingress" {
   config_path = "../ingress"
 
   mock_outputs = {
-    alb_arn_suffix = "app/us-stg-api-alb-01/0000000000000000"
+    alb_arn_suffix          = "app/us-stg-api-alb-01/0000000000000000"
+    target_group_arn_suffix = "targetgroup/us-stg-api-tg-01/0000000000000000"
   }
 }
 
@@ -29,7 +30,8 @@ terraform {
 }
 
 inputs = merge(local.env_config.locals.common_inputs, {
-  ecs_cluster_name = dependency.backend_service.outputs.ecs_cluster_name
-  ecs_service_name = dependency.backend_service.outputs.ecs_service_name
-  alb_arn_suffix   = dependency.ingress.outputs.alb_arn_suffix
+  ecs_cluster_name        = dependency.backend_service.outputs.ecs_cluster_name
+  ecs_service_name        = dependency.backend_service.outputs.ecs_service_name
+  alb_arn_suffix          = dependency.ingress.outputs.alb_arn_suffix
+  target_group_arn_suffix = dependency.ingress.outputs.target_group_arn_suffix
 })

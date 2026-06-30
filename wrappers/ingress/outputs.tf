@@ -17,3 +17,8 @@ output "target_group_arn" {
   description = "Backend target group ARN."
   value       = module.alb.target_group_arn
 }
+
+output "target_group_arn_suffix" {
+  description = "Backend target group ARN suffix for CloudWatch metrics."
+  value       = module.alb.target_group_arn_suffix
+}

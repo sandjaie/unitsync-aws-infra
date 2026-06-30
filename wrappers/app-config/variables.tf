@@ -28,3 +28,27 @@ variable "tags" {
   type        = map(string)
   default     = {}
 }
+
+variable "enable_voice_ivr" {
+  description = "Provision Voice IVR runtime secret keys."
+  type        = bool
+  default     = false
+}
+
+variable "enable_expo" {
+  description = "Provision the EXPO_ACCESS_TOKEN runtime secret key."
+  type        = bool
+  default     = false
+}
+
+variable "enable_email_provider_key" {
+  description = "Provision the email-provider API key runtime secret."
+  type        = bool
+  default     = false
+}
+
+variable "email_provider_key_name" {
+  description = "Exact runtime secret key name for the email-provider API key."
+  type        = string
+  default     = ""
+}

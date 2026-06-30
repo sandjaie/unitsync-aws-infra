@@ -10,6 +10,7 @@ Read this file before making changes. Use the deeper project notes in `.agents/`
 - Account model: `docs/design/aws-account-foundation.md`
 - Component inventory: `docs/design/aws-component-inventory.md`
 - Naming conventions: `docs/design/naming-conventions.md`
+- Resolved staging decisions (core handoff): `docs/design/aws-staging-decisions.md`
 - Cost plan: `docs/design/aws-cost-plan.md`
 - Implementation runbook: `docs/guides/aws-architecture-implementation-guide.md`
 - Docs-site runbook: `docs/guides/docs-site-aws-implementation-guide.md`
@@ -58,6 +59,11 @@ root.hcl        # shared Terragrunt backend/provider/version generation
 ```text
 shared/registry -> network -> certificates -> postgres -> cache -> storage -> messaging -> app-config -> ingress -> backend-service -> frontend-cac -> frontend-platform -> frontend-docs -> observability
 ```
+
+Between `postgres` and `backend-service`, run the one-shot Flyway migration task
+(`*-ecs-task-flyway-migrate-*`, defined in `modules/ecs-service`) against RDS and
+gate backend rollout on its success (decision G5). See
+`docs/design/aws-staging-decisions.md`.
 
 ## Wrapper Source Paths
 

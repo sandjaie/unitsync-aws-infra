@@ -49,3 +49,39 @@ variable "security_group_id" {
   type        = string
 }
 
+variable "engine_version" {
+  description = "Postgres engine version (major or major.minor)."
+  type        = string
+  default     = "16"
+}
+
+variable "instance_class" {
+  description = "RDS instance class."
+  type        = string
+  default     = "db.t4g.micro"
+}
+
+variable "allocated_storage" {
+  description = "Allocated storage in GiB."
+  type        = number
+  default     = 20
+}
+
+variable "db_name" {
+  description = "Initial database name created on the instance."
+  type        = string
+  default     = "unitsync"
+}
+
+variable "deletion_protection" {
+  description = "Enable deletion protection on the instance. Defaults to true in production, false otherwise (override if needed)."
+  type        = bool
+  default     = null
+}
+
+variable "skip_final_snapshot" {
+  description = "Skip the final snapshot on destroy. Defaults to false in production (snapshot is taken), true otherwise (override if needed)."
+  type        = bool
+  default     = null
+}
+

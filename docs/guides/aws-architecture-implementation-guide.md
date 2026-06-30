@@ -508,11 +508,12 @@ Gate:
 
 ## Phase 9: Implement and Apply Shared `registry`
 
-Goal: create one shared ECR repository before building and pushing the backend image.
+Goal: create the shared ECR repositories before building and pushing the backend and migrator images.
 
 Implementation scope:
 
-- ECR backend repository.
+- ECR backend repository (`*-ecr-repository-backend-api-reg-01`).
+- ECR migrator repository (`*-ecr-repository-migrate-reg-01`) for the dedicated Flyway migration image (decision G5).
 - Image scanning configuration.
 - Lifecycle policy for untagged/old images.
 - Repository policy or IAM access for staging and production ECS task execution roles.
@@ -633,6 +634,31 @@ Gate:
 - Target group ARN output exists.
 - ALB DNS name and zone ID outputs exist for shared DNS.
 
+## Phase 13.5: Build and push the Flyway migrator image (gate)
+
+Goal: make this release's SQL migrations available to the one-shot Flyway task
+before applying `backend-service` (decision G5).
+
+Build a dedicated migrator image (Flyway CLI + this release's SQL migration
+files, e.g. `FROM flyway/flyway:10` + `COPY sql/ /flyway/sql`) and push it to
+the shared `migrate` ECR repository created in Phase 9 (`registry`):
+
+```bash
+aws ecr get-login-password --region ap-south-1 | docker login --username AWS --password-stdin <registry-url>
+docker build -t <registry-url>/us-shared-ap-south-1-ecr-repository-migrate-reg-01:<tag> .
+docker push <registry-url>/us-shared-ap-south-1-ecr-repository-migrate-reg-01:<tag>
+```
+
+Set `flyway_image_tag` in `envs/<env>/env.hcl` to `<tag>`. The actual `migrate`
+run happens automatically during the Phase 14 apply (see below) — this phase
+only needs to make the image available beforehand.
+
+Gate:
+
+- The migrator image is pushed with a concrete, immutable tag (never `latest`).
+- `flyway_image_tag` is updated alongside `backend_image_tag` whenever the
+  release changes the schema.
+
 ## Phase 14: Implement and Apply `backend-service`
 
 Goal: create the backend runtime and wire it to independently managed ingress, registry, messaging, app-config, data, cache, and storage outputs.
@@ -644,7 +670,16 @@ Implementation scope:
 - ECS service.
 - Task execution role.
 - Task role with least-privilege access to S3, SQS, Secrets Manager, SSM, logs, RDS, and Redis.
-- Runtime consumes `repository_url`, `queue_url`, `queue_arn`, `runtime_secret_name`, `config_parameter_prefix`, database endpoint, Redis endpoint, bucket names, and target group ARN from upstream stacks.
+- One-shot Flyway task definition (`${name_prefix}-ecs-task-flyway-migrate-reg-01`),
+  running the migrator image from Phase 13.5 against RDS. A `null_resource` in
+  `modules/ecs-service` runs it via `aws ecs run-task` + wait during `tofu apply`,
+  and `aws_ecs_service.backend` `depends_on` that resource — the service is never
+  created/updated unless `migrate` exits 0. It connects to
+  `jdbc:postgresql://<rds-endpoint>:5432/unitsync?sslmode=require` as user `app`;
+  the password is injected from the RDS managed master user secret. Requires the
+  `aws` CLI and ECS `RunTask`/`DescribeTasks`/`PassRole` permissions in the
+  apply-time credentials (the same profile already used for `terragrunt apply`).
+- Runtime consumes `repository_url`, `migrate_repository_url`, `flyway_image_tag`, `queue_url`, `queue_arn`, `runtime_secret_name`, `config_parameter_prefix`, database endpoint, Redis endpoint, bucket names, and target group ARN from upstream stacks.
 
 Staging Fargate network:
 
