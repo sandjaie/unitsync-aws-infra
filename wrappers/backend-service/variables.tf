@@ -53,6 +53,14 @@ variable "repository_url" {
   description = "Backend ECR repository URL."
   type        = string
 }
+variable "migrate_repository_url" {
+  description = "ECR repository URL for the dedicated Flyway migration image."
+  type        = string
+}
+variable "flyway_image_tag" {
+  description = "Immutable tag of the migration image to run for this release's schema migration."
+  type        = string
+}
 variable "queue_url" {
   description = "WhatsApp outbound queue URL."
   type        = string

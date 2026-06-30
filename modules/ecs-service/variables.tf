@@ -184,8 +184,17 @@ variable "health_check_grace_period_seconds" {
   default     = 60
 }
 
-variable "flyway_image" {
-  description = "Flyway container image used by the one-shot migration task."
+variable "migrate_repository_url" {
+  description = "ECR repository URL for the dedicated Flyway migration image (Flyway CLI + this release's SQL migration files)."
   type        = string
-  default     = "flyway/flyway:10"
+}
+
+variable "flyway_image_tag" {
+  description = "Immutable tag of the migration image in migrate_repository_url to run for this release's schema migration."
+  type        = string
+
+  validation {
+    condition     = trimspace(var.flyway_image_tag) != "" && var.flyway_image_tag != "latest"
+    error_message = "flyway_image_tag must be a concrete immutable tag, not latest."
+  }
 }

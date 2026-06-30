@@ -34,6 +34,10 @@ locals {
   cloudfront_certificate_region = "us-east-1"
   alb_certificate_region        = local.aws_region
   backend_image_tag             = "bootstrap-placeholder"
+  # Tag of the dedicated migrator image (Flyway CLI + this release's SQL
+  # migrations) in the shared "migrate" ECR repository. Must be bumped
+  # alongside backend_image_tag whenever a release changes the schema.
+  flyway_image_tag = "bootstrap-placeholder"
 
   extra_tags = {
     Environment = local.env

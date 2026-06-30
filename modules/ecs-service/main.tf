@@ -16,6 +16,12 @@ locals {
   flyway_container    = "flyway-migrate"
   backend_image       = "${var.repository_url}:${var.image_tag}"
 
+  # Codex PR#3 (P1, valid): the previous default (`flyway/flyway:10`) was the
+  # stock public image with no SQL files, so `migrate` silently succeeded
+  # without applying any schema changes. Use a dedicated, versioned migrator
+  # image (Flyway CLI + this release's SQL migrations) from its own ECR repo.
+  flyway_image = "${var.migrate_repository_url}:${var.flyway_image_tag}"
+
   # SSM config parameters the backend reads at start. The agent injects these as
   # env vars; the task role can also fetch them at runtime.
   config_parameter_arns = "arn:aws:ssm:${var.aws_region}:*:parameter${var.config_parameter_prefix}/*"
@@ -389,6 +395,66 @@ resource "aws_ecs_service" "backend" {
     Stack     = "backend-service"
     Component = "ecs-service"
   })
+
+  # Codex PR#3 (P1, valid): the Flyway task definition and this service were
+  # both created in the same apply, so the documented "migrate before traffic"
+  # runbook step (decision G5) could not actually run first. Gate the service
+  # on a successful migration run instead of relying on operator sequencing.
+  depends_on = [null_resource.flyway_migrate]
+}
+
+# One-shot RunTask + wait, executed during `tofu apply` against the freshly
+# registered Flyway task definition. Re-runs only when the task definition
+# changes (new flyway_image_tag, command, etc.) so an unrelated change to the
+# backend service does not re-run migrations. Requires the `aws` CLI and ECS
+# RunTask/DescribeTasks/PassRole permissions in the apply-time credentials.
+resource "null_resource" "flyway_migrate" {
+  triggers = {
+    task_definition_arn = aws_ecs_task_definition.flyway.arn
+  }
+
+  provisioner "local-exec" {
+    command = <<-EOT
+      set -euo pipefail
+
+      TASK_ARN=$(aws ecs run-task \
+        --region "${var.aws_region}" \
+        --cluster "${aws_ecs_cluster.this.name}" \
+        --task-definition "${aws_ecs_task_definition.flyway.arn}" \
+        --launch-type FARGATE \
+        --network-configuration "awsvpcConfiguration={subnets=[${join(",", var.backend_subnet_ids)}],securityGroups=[${var.security_group_id}],assignPublicIp=${var.assign_public_ip ? "ENABLED" : "DISABLED"}}" \
+        --query 'tasks[0].taskArn' --output text)
+
+      if [ -z "$TASK_ARN" ] || [ "$TASK_ARN" = "None" ]; then
+        echo "Failed to start the Flyway migration task" >&2
+        exit 1
+      fi
+      echo "Started Flyway migration task: $TASK_ARN"
+
+      aws ecs wait tasks-stopped \
+        --region "${var.aws_region}" \
+        --cluster "${aws_ecs_cluster.this.name}" \
+        --tasks "$TASK_ARN"
+
+      EXIT_CODE=$(aws ecs describe-tasks \
+        --region "${var.aws_region}" \
+        --cluster "${aws_ecs_cluster.this.name}" \
+        --tasks "$TASK_ARN" \
+        --query 'tasks[0].containers[0].exitCode' --output text)
+
+      if [ "$EXIT_CODE" != "0" ]; then
+        echo "Flyway migration failed (container exit code $EXIT_CODE); see CloudWatch Logs at ${aws_cloudwatch_log_group.flyway.name}" >&2
+        exit 1
+      fi
+      echo "Flyway migration completed successfully."
+    EOT
+  }
+
+  depends_on = [
+    aws_ecs_task_definition.flyway,
+    aws_iam_role_policy.execution_inline,
+    aws_iam_role_policy.task_inline,
+  ]
 }
 
 # --------------------------------------------------------------------------- #
@@ -412,7 +478,7 @@ resource "aws_ecs_task_definition" "flyway" {
   container_definitions = jsonencode([
     {
       name      = local.flyway_container
-      image     = var.flyway_image
+      image     = local.flyway_image
       essential = true
 
       # Run migrations against RDS. The JDBC URL targets the database endpoint;

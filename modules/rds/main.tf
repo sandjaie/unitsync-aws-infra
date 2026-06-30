@@ -7,6 +7,12 @@ locals {
   # engine_version, which may be "16" or "16.4".
   engine_major           = split(".", var.engine_version)[0]
   parameter_group_family = "postgres${local.engine_major}"
+
+  # Codex PR#3 (P2, valid): production must not default to an instance that can
+  # be destroyed without an RDS final snapshot. Derive safe-by-default values
+  # from env when the caller does not explicitly override them.
+  deletion_protection = var.deletion_protection != null ? var.deletion_protection : var.env == "production"
+  skip_final_snapshot = var.skip_final_snapshot != null ? var.skip_final_snapshot : var.env != "production"
 }
 
 # Subnet group placing the instance in the private (data) subnets only.
@@ -71,8 +77,8 @@ resource "aws_db_instance" "this" {
   backup_retention_period    = 7
   auto_minor_version_upgrade = true
 
-  deletion_protection = var.deletion_protection
-  skip_final_snapshot = var.skip_final_snapshot
+  deletion_protection = local.deletion_protection
+  skip_final_snapshot = local.skip_final_snapshot
 
   tags = merge(var.tags, {
     Name      = local.instance_name

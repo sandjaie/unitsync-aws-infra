@@ -21,7 +21,8 @@ dependency "registry" {
   config_path = "../../shared/registry"
 
   mock_outputs = {
-    repository_url = "000000000000.dkr.ecr.ap-south-1.amazonaws.com/us-shared-ap-south-1-ecr-repository-backend-api-reg-01"
+    repository_url         = "000000000000.dkr.ecr.ap-south-1.amazonaws.com/us-shared-ap-south-1-ecr-repository-backend-api-reg-01"
+    migrate_repository_url = "000000000000.dkr.ecr.ap-south-1.amazonaws.com/us-shared-ap-south-1-ecr-repository-migrate-reg-01"
   }
 }
 
@@ -99,6 +100,8 @@ inputs = merge(local.env_config.locals.common_inputs, {
   backend_sg_id                = dependency.network.outputs.backend_sg_id
   target_group_arn             = dependency.ingress.outputs.target_group_arn
   repository_url               = dependency.registry.outputs.repository_url
+  migrate_repository_url       = dependency.registry.outputs.migrate_repository_url
+  flyway_image_tag             = local.env_config.locals.flyway_image_tag
   queue_url                    = dependency.messaging.outputs.queue_url
   queue_arn                    = dependency.messaging.outputs.queue_arn
   runtime_secret_name          = dependency.app_config.outputs.runtime_secret_name

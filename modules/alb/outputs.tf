@@ -17,3 +17,8 @@ output "target_group_arn" {
   description = "Backend target group ARN."
   value       = aws_lb_target_group.this.arn
 }
+
+output "target_group_arn_suffix" {
+  description = "Backend target group ARN suffix for CloudWatch metrics."
+  value       = aws_lb_target_group.this.arn_suffix
+}

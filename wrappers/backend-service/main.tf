@@ -14,6 +14,8 @@ module "ecs_service" {
   security_group_id            = var.backend_sg_id
   target_group_arn             = var.target_group_arn
   repository_url               = var.repository_url
+  migrate_repository_url       = var.migrate_repository_url
+  flyway_image_tag             = var.flyway_image_tag
   queue_url                    = var.queue_url
   queue_arn                    = var.queue_arn
   runtime_secret_name          = var.runtime_secret_name

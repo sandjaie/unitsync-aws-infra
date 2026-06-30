@@ -49,6 +49,11 @@ variable "alb_arn_suffix" {
   type        = string
 }
 
+variable "target_group_arn_suffix" {
+  description = "Backend target group ARN suffix for the unhealthy-host alarm."
+  type        = string
+}
+
 variable "alb_5xx_threshold" {
   description = "Number of ALB 5xx responses (sum over 5 min) that triggers the alarm."
   type        = number

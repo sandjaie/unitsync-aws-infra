@@ -56,6 +56,9 @@ resource "aws_cloudwatch_metric_alarm" "alb_5xx" {
 }
 
 # ALB unhealthy hosts: target group reporting one or more unhealthy targets.
+# Codex PR#3 (P2, valid): UnHealthyHostCount is published per LoadBalancer +
+# TargetGroup dimension pair, not LoadBalancer alone; without TargetGroup the
+# alarm never matches the target-group health series.
 resource "aws_cloudwatch_metric_alarm" "alb_unhealthy_hosts" {
   alarm_name          = local.alb_unhealthy_alarm_name
   alarm_description   = "ALB has one or more unhealthy targets."
@@ -70,6 +73,7 @@ resource "aws_cloudwatch_metric_alarm" "alb_unhealthy_hosts" {
 
   dimensions = {
     LoadBalancer = var.alb_arn_suffix
+    TargetGroup  = var.target_group_arn_suffix
   }
 
   alarm_actions = [aws_sns_topic.this.arn]

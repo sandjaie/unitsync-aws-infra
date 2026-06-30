@@ -65,16 +65,19 @@ Private Fargate without NAT would require VPC endpoints for ECR API, ECR Docker,
 
 Container registry is shared infrastructure:
 
-- Use one private ECR repository in the shared account for backend images.
-- Staging and production ECS services consume images from the same repository by immutable tag or digest.
+- Use one private ECR repository in the shared account for backend images, plus
+  a second private ECR repository for the dedicated Flyway migrator image
+  (Flyway CLI + this release's SQL migration files, decision G5).
+- Staging and production ECS services consume images from the same repositories by immutable tag or digest.
 - Separate environment rollout is controlled by the ECS task definition image reference, not by separate registries.
-- Configure repository lifecycle policy and scan-on-push.
+- Configure repository lifecycle policy and scan-on-push for both repositories.
 - The shared registry stack accepts staging and production account IDs for cross-account pull permissions.
 
-Recommended shared repository name:
+Recommended shared repository names:
 
 ```text
 us-shared-ap-south-1-ecr-repository-backend-api-reg-01
+us-shared-ap-south-1-ecr-repository-migrate-reg-01
 ```
 
 Initial backend shape:

@@ -74,14 +74,14 @@ variable "db_name" {
 }
 
 variable "deletion_protection" {
-  description = "Enable deletion protection on the instance."
+  description = "Enable deletion protection on the instance. Defaults to true in production, false otherwise (override if needed)."
   type        = bool
-  default     = false
+  default     = null
 }
 
 variable "skip_final_snapshot" {
-  description = "Skip the final snapshot on destroy."
+  description = "Skip the final snapshot on destroy. Defaults to false in production (snapshot is taken), true otherwise (override if needed)."
   type        = bool
-  default     = true
+  default     = null
 }
 
