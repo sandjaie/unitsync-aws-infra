@@ -23,8 +23,10 @@ out under **Core action**.
 - Workload stacks only **output** DNS targets; the shared account publishes the
   `*.stg.unitsync.one` wildcard and ACM validation records.
 - **Registrar cutover:** `unitsync.one` nameservers were switched at Namecheap
-  to Route 53 on 2026-07-01 and are propagating. Route 53 hosted zone and ACM
-  validation CNAMEs are prepared in the shared account. `unitsync.one` also
+  to Route 53 on 2026-07-01 and finished propagating the same day (confirmed
+  `NS_FULLY_SWITCHED` against 8.8.8.8/1.1.1.1/9.9.9.9). All four staging ACM
+  certificates (`api` in `ap-south-1`; `platform`, `cac-wildcard`, `docs` in
+  `us-east-1`) reached `ISSUED` immediately after. `unitsync.one` also
   carries the live Vercel landing page, Zoho company email, and Resend
   (SES-backed) outbound app email, so those Namecheap records (apex
   `A`/`MX`/`TXT`, `www` `CNAME`, `_dmarc` `TXT`, `zmail._domainkey` `TXT`, and
