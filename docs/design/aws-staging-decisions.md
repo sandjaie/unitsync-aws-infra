@@ -139,13 +139,18 @@ SSM/secret keys are removed from the runtime contract.
 stack outputs wired into `app-config`:
 
 ```
-postgres://app:<RDS_PASSWORD>@<rds-host>:5432/unitsync?sslmode=require
+postgres://app:<RDS_PASSWORD>@<rds-host>:5432/unitsync?uselibpqcompat=true&sslmode=require
 ```
 
 - Password is read from the RDS managed master user secret
   (`database_password_secret_arn` output).
 - Host/port/db/user come from postgres outputs and module defaults (`unitsync`,
   `app`, `5432`).
+- **`uselibpqcompat=true` is required:** current `pg` / `pg-connection-string`
+  treats bare `sslmode=require` as `verify-full`, which fails against RDS when
+  `PG_CA_CERT_PATH` is empty (staging). The compat flag restores libpq semantics
+  (encrypt without verifying the server cert) — acceptable for staging per §6
+  below; mount the RDS CA bundle and drop the flag before production.
 - The composed URL is stored in a **dedicated** Secrets Manager secret
   `/us/<slug>/backend/database-url` (not the runtime JSON blob).
 - The ECS task definition injects `DATABASE_URL` from that secret ARN — the
@@ -166,13 +171,14 @@ Why not discrete `PG_*` env vars: contradicts the app contract (app reads only
   implementation above.
 - **Confirmed:** db `unitsync`, user `app` is correct; the app accepts whatever
   the URL contains and hardcodes nothing.
-- **New finding (core):** `?sslmode=require` alone gives node-postgres
-  encrypted-but-unverified TLS (unlike libpq). Verified TLS needs
-  `PG_CA_CERT_PATH` pointing at the RDS global CA bundle mounted in the task —
-  same pattern as `REDIS_CA_CERT_PATH`. Added as an SSM config key
-  (`modules/secrets`) and as a container env var defaulting to `""`
-  (`modules/ecs-service`), matching the existing Redis pattern. **Acceptable for
-  staging as unverified TLS; must mount the real CA bundle and set this before
+- **New finding (core):** bare `?sslmode=require` in the URL is **not** safe
+  with current `pg` — the driver treats it as `verify-full` unless
+  `uselibpqcompat=true` is also present. With `PG_CA_CERT_PATH` empty (staging),
+  that yields `SELF_SIGNED_CERT_IN_CHAIN` at boot. IaC therefore composes
+  `?uselibpqcompat=true&sslmode=require`. Verified TLS needs `PG_CA_CERT_PATH`
+  pointing at the RDS global CA bundle mounted in the task — same pattern as
+  `REDIS_CA_CERT_PATH`. **Acceptable for staging as unverified TLS; must mount
+  the real CA bundle, set `PG_CA_CERT_PATH`, and drop `uselibpqcompat` before
   production.**
 
 **Production follow-up:** mount the RDS global CA bundle in the backend task

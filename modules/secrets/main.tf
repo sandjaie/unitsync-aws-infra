@@ -124,7 +124,7 @@ data "aws_secretsmanager_secret_version" "database_password" {
 locals {
   database_password = local.compose_database_url ? jsondecode(data.aws_secretsmanager_secret_version.database_password[0].secret_string).password : null
   database_url = local.compose_database_url ? format(
-    "postgres://%s:%s@%s:%d/%s?sslmode=require",
+    "postgres://%s:%s@%s:%d/%s?uselibpqcompat=true&sslmode=require",
     var.database_username,
     urlencode(local.database_password),
     var.database_endpoint,
