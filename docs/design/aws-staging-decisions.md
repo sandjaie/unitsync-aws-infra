@@ -25,13 +25,16 @@ out under **Core action**.
 - **Registrar cutover deferred:** `unitsync.one` still uses Namecheap nameservers
   during initial staging deployment. Route 53 hosted zone and ACM validation
   CNAMEs are prepared in the shared account. `unitsync.one` also carries the
-  live Vercel landing page and Zoho company email, so as of 2026-07-01 those
-  Namecheap records (apex `A`/`MX`/`TXT`, `www` `CNAME`, `_dmarc` and
-  `zmail._domainkey` `TXT`) have been replicated into the Route 53 zone to make
-  the cutover safe. The registrar NS flip itself is still pending (manual,
-  Namecheap dashboard). Flip nameservers at Namecheap to the Route 53
-  delegation set **after** application deployment, then wait for ACM `ISSUED`
-  and publish application alias records. Operational steps:
+  live Vercel landing page, Zoho company email, and Resend (SES-backed)
+  outbound app email, so as of 2026-07-01 those Namecheap records (apex
+  `A`/`MX`/`TXT`, `www` `CNAME`, `_dmarc` `TXT`, `zmail._domainkey` `TXT`, and
+  the Resend `send.unitsync.one` `MX`/`TXT` + `resend._domainkey` `TXT`) have
+  been replicated into the Route 53 zone to make the cutover safe. Zoho's SPF
+  stays at the apex and Resend's SPF stays on the `send` subdomain, so there is
+  no duplicate-SPF-per-host conflict. The registrar NS flip itself is still
+  pending (manual, Namecheap dashboard). Flip nameservers at Namecheap to the
+  Route 53 delegation set **after** application deployment, then wait for ACM
+  `ISSUED` and publish application alias records. Operational steps:
   `envs/staging/certificates/README.md` (section *Registrar cutover deferred*).
 
 ## 3. SQS + EventBridge are inert for staging

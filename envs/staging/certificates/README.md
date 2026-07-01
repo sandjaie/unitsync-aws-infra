@@ -8,7 +8,7 @@ DNS validation records must be published in the **shared-account** Route 53 host
 
 ### Registrar cutover deferred (Namecheap → Route 53)
 
-**Status (2026-07-01):** `unitsync.one` nameservers still point at **Namecheap** (`dns1.registrar-servers.com`, `dns2.registrar-servers.com`). The shared-account Route 53 hosted zone (`unitsync.one`, `Z05283552HR935E24242D`) exists, and ACM validation CNAMEs for this stack are already published in that zone. `unitsync.one` also hosts the live marketing site (Vercel) and company email (Zoho); its Namecheap records were replicated into the Route 53 zone so the NS cutover is safe:
+**Status (2026-07-01):** `unitsync.one` nameservers still point at **Namecheap** (`dns1.registrar-servers.com`, `dns2.registrar-servers.com`). The shared-account Route 53 hosted zone (`unitsync.one`, `Z05283552HR935E24242D`) exists, and ACM validation CNAMEs for this stack are already published in that zone. `unitsync.one` also hosts the live marketing site (Vercel) and company email (Zoho); its Namecheap records were replicated into the Route 53 zone so the NS cutover is safe. Zoho (inbound mail) SPF lives at the apex and Resend (outbound app mail, via SES) SPF lives at the `send` subdomain, so there is no duplicate-SPF-per-host conflict:
 
 | Type | Name | Purpose |
 | --- | --- | --- |
@@ -18,6 +18,9 @@ DNS validation records must be published in the **shared-account** Route 53 host
 | `CNAME` | `www.unitsync.one` | Vercel landing page |
 | `TXT` | `_dmarc.unitsync.one` | DMARC policy |
 | `TXT` | `zmail._domainkey.unitsync.one` | Zoho DKIM key |
+| `MX` | `send.unitsync.one` | Resend/SES bounce feedback |
+| `TXT` | `send.unitsync.one` | Resend SPF (`amazonses.com`) |
+| `TXT` | `resend._domainkey.unitsync.one` | Resend DKIM key |
 
 ACM certificates remain `PENDING_VALIDATION` until public DNS actually delegates to Route 53 — replicating the records above does not change resolution by itself; the registrar NS flip is still required and is the only remaining manual step.
 
