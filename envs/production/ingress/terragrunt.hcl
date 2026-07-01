@@ -30,9 +30,11 @@ terraform {
 }
 
 inputs = merge(local.env_config.locals.common_inputs, {
-  api_domain_name     = local.env_config.locals.api_domain_name
-  api_certificate_arn = dependency.certificates.outputs.api_certificate_arn
-  vpc_id              = dependency.network.outputs.vpc_id
-  public_subnet_ids   = dependency.network.outputs.public_subnet_ids
-  alb_sg_id           = dependency.network.outputs.alb_sg_id
+  api_domain_name        = local.env_config.locals.api_domain_name
+  api_certificate_arn    = dependency.certificates.outputs.api_certificate_arn
+  vpc_id                 = dependency.network.outputs.vpc_id
+  public_subnet_ids      = dependency.network.outputs.public_subnet_ids
+  alb_sg_id              = dependency.network.outputs.alb_sg_id
+  route53_hosted_zone_id = local.env_config.locals.route53_hosted_zone_id
+  shared_dns_aws_profile = local.env_config.locals.shared_dns_aws_profile
 })

@@ -49,3 +49,19 @@ variable "alb_sg_id" {
   description = "ALB security group ID."
   type        = string
 }
+
+variable "route53_hosted_zone_id" {
+  description = "Shared-account Route 53 hosted zone ID for unitsync.one."
+  type        = string
+}
+
+variable "shared_dns_aws_profile" {
+  description = "AWS CLI profile for the shared account that owns the Route 53 hosted zone."
+  type        = string
+}
+
+variable "manage_api_dns_record" {
+  description = "When true, publish the api.<env> A alias record in the shared hosted zone."
+  type        = bool
+  default     = true
+}

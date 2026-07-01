@@ -14,3 +14,18 @@ module "alb" {
   public_subnet_ids = var.public_subnet_ids
   security_group_id = var.alb_sg_id
 }
+
+module "api_dns_record" {
+  count  = var.manage_api_dns_record ? 1 : 0
+  source = "${path.module}/../../modules/dns-alias-record"
+
+  providers = {
+    aws = aws.shared_dns
+  }
+
+  hosted_zone_id         = var.route53_hosted_zone_id
+  record_name            = var.api_domain_name
+  alias_dns_name         = module.alb.dns_name
+  alias_zone_id          = module.alb.zone_id
+  evaluate_target_health = true
+}

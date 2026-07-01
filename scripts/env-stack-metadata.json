@@ -31,7 +31,7 @@
         },
         "ingress": {
           "summary": "Application Load Balancer and backend target group for `api.stg.unitsync.one`.",
-          "notes": "ALB DNS name and zone ID are consumed by the future shared-account Route 53 stack (manual DNS step until then).\n"
+          "notes": "Publishes the `api.stg.unitsync.one` A alias in the shared-account Route 53 hosted zone (replacing the temporary DigitalOcean bridge wildcard match). Requires `unitsync-shared-admin` profile access on apply.\n"
         },
         "backend-service": {
           "summary": "ECS Fargate cluster, service, and task IAM for the backend API. Includes the Flyway migration task definition.",
