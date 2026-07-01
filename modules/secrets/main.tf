@@ -96,6 +96,8 @@ locals {
     "CAC_BASE_URL",
     "CAC_DEEP_LINK_BASE",
     "PREAPPROVAL_PASS_PUBLIC_BASE_URL",
+    # Optional CORS override — may be empty; tenant subdomains are covered by the
+    # app's BASE_DOMAIN-derived regex (core-confirmed).
     "COMMUNITY_ADMIN_ORIGIN",
     "PLATFORM_ADMIN_ORIGIN",
     # WhatsApp per-env identifiers (non-secret)

@@ -82,16 +82,19 @@ straight into the ECS container from the **cache stack's own** auth-token
 secret (`redis_auth_token_secret_arn`, `modules/ecs-service`), not from this
 runtime blob.
 
-**Open question (infra → core):** the ECS task definition's `secrets` block
-only maps `DATABASE_URL`, `SESSION_SECRET`, and `REDIS_PASSWORD` from Secrets
-Manager into the container environment. `WHATSAPP_APP_SECRET`,
-`WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_ACCESS_TOKEN`, and
-`PLATFORM_TOTP_ENCRYPTION_KEY` are **not** wired as container env vars today.
-Confirm whether the app reads these via `process.env` (in which case the task
-definition needs four more `secrets` entries) or fetches the whole runtime
-secret JSON itself via the AWS SDK at boot (the task role already has
-`secretsmanager:GetSecretValue` on this secret) — current wiring only works
-under the second model.
+**Core confirmation (resolved):** the app reads secrets via `process.env` only (no
+Secrets Manager SDK at boot). The ECS task definition maps every always-on runtime
+secret key into the container environment:
+
+- From `/us/<slug>/backend/runtime` JSON: `DATABASE_URL`, `SESSION_SECRET`,
+  `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_ACCESS_TOKEN`,
+  `PLATFORM_TOTP_ENCRYPTION_KEY` (`WHATSAPP_APP_SECRET` and
+  `WHATSAPP_VERIFY_TOKEN` are hard-required at boot).
+- From `/us/<slug>/cache/valkey/auth-token`: `REDIS_PASSWORD` (see below).
+
+Conditional runtime keys (SMS, Sentry, etc.) are provisioned in the secret blob
+when feature flags flip on; wire matching ECS `secrets` entries before enabling
+each feature in staging.
 
 No Razorpay variables exist yet — intentionally omitted.
 
@@ -164,17 +167,16 @@ Created (names owned by IaC):
   the boot-time env check does not throw), `AWS_REGION=ap-south-1`, `BASE_DOMAIN`,
   `MULTI_SOCIETY_HOSTING=1`, `DNS_PROVISIONING_ENABLED=false`,
   `PG_CA_CERT_PATH` (empty in staging — see §6 core confirmation).
-- Public-URL / CORS (core §14.4, **core-confirmed required** — without these the
-  browser SPAs get 403 on every API call): `API_PUBLIC_BASE_URL`, `CAC_BASE_URL`,
+- Public-URL / CORS (core §14.4): `API_PUBLIC_BASE_URL`, `CAC_BASE_URL`,
   `CAC_DEEP_LINK_BASE`, `PREAPPROVAL_PASS_PUBLIC_BASE_URL`,
   `COMMUNITY_ADMIN_ORIGIN`, `PLATFORM_ADMIN_ORIGIN`. `API_PUBLIC_BASE_URL` and
-  `PLATFORM_ADMIN_ORIGIN` are seeded automatically from `env.hcl`; the rest are
-  operator-set per staging.
-  **Open question (infra → core):** `COMMUNITY_ADMIN_ORIGIN` is documented as
-  "the CAC origin," but CAC is multi-tenant (`*.stg.unitsync.one`, e.g.
-  `greenvalley.stg.unitsync.one`). Confirm whether the CORS check does an exact
-  origin match or a suffix/wildcard match against `BASE_DOMAIN` — a single
-  static origin string cannot represent every tenant subdomain.
+  `PLATFORM_ADMIN_ORIGIN` are seeded automatically from `env.hcl`
+  (`https://api.stg.unitsync.one`, `https://platform.stg.unitsync.one`); the
+  rest are operator-set per staging.
+  **Core confirmation (resolved):** tenant CAC subdomains (`*.stg.unitsync.one`)
+  are auto-covered by the app's `BASE_DOMAIN`-derived CORS regex — tenants do
+  not need to be enumerated. `COMMUNITY_ADMIN_ORIGIN` may be left empty;
+  `BASE_DOMAIN` is the load-bearing variable (already set).
 - WhatsApp per-env identifiers: `WHATSAPP_PHONE_NUMBER_ID`,
   `WHATSAPP_BUSINESS_ACCOUNT_ID`, `WHATSAPP_PUBLIC_PHONE_E164`.
 - Infra-derived endpoints/buckets: `REDIS_HOST`, `REDIS_PORT`, `REDIS_TLS`,
@@ -224,6 +226,10 @@ Intentionally **not** created (must-not-be-set / unread by code,
 - **Always-on**: `desired_count >= 1`, no scale-to-zero. The in-process
   cron/workers (expiries, SLAs, nudges) die at zero.
 - Health check: `GET /healthz` on container port **3000**.
+- Container secrets (`process.env`, no SDK): `DATABASE_URL`, `SESSION_SECRET`,
+  `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_ACCESS_TOKEN`,
+  `PLATFORM_TOTP_ENCRYPTION_KEY` (runtime JSON keys), and `REDIS_PASSWORD`
+  (cache auth-token secret).
 - Task role (least privilege, no static AWS keys):
   - S3 read/write on the three staging buckets.
   - `secretsmanager:GetSecretValue` on `/us/<slug>/backend/runtime/*`.
