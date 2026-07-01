@@ -6,7 +6,7 @@ Run the one-shot Flyway migration ECS task (`*-ecs-task-flyway-migrate-*`) again
 
 Image tags come from `env.hcl`: `backend_image_tag`, `flyway_image_tag`.
 
-**Blocker (2026-07-01):** `backend_image_tag` now points at a real image (`develop-45d504b`) pushed to the shared `backend-api` ECR repository, but the shared `migrate` ECR repository is still empty — no Flyway image has been built/pushed yet, so `flyway_image_tag` stays at `bootstrap-placeholder`. `modules/ecs-service` gates this stack's ECS rollout on running the Flyway image first, so **do not apply this stack** until `flyway_image_tag` is bumped to a real, pushed tag.
+**Status (2026-07-01):** both images are now real, pushed tags in the shared registry — `backend_image_tag` = `develop-45d504b` (`backend-api` repository), `flyway_image_tag` = `flyway-v0294-30a27d45` (`migrate` repository). This stack is unblocked for apply once its dependencies (`network`, `certificates`, `postgres`, `cache`, `storage`, `messaging`, `app-config`, `ingress`) are applied and the Flyway migration task run above has succeeded.
 
 <!-- BEGIN_STACK_DOCS -->
 ## Depends on
