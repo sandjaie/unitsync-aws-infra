@@ -11,12 +11,12 @@ Track one-time bootstrap progress here. Check an item only after `tofu plan` was
   - State bucket: `us-tfstate-shared-ap-south-1-reg-01`
   - Encryption: customer-managed KMS (`enable_state_kms = true` by default)
   - [x] Re-applied after adding `state_reader_account_ids` (staging + production) so those accounts can read `shared/registry` state for the Terragrunt `dependency "registry"` block used by `backend-service` — see "Cross-account state read" below.
-  - [ ] Migrate this stack's own state off local disk into its own bucket — see "Moving bootstrap's own state off local disk" below.
-- [ ] **Staging** (`928747699841`, `unitsync-staging-admin`)
-  - `tofu plan -var-file=staging.tfvars.example`
-  - `tofu apply -var-file=staging.tfvars.example`
-  - Expected bucket: `us-tfstate-stg-ap-south-1-reg-01`
-  - Expected encryption: SSE-S3 (`AES256`, `enable_state_kms = false`)
+  - [x] Migrated this stack's own state off local disk into `s3://us-tfstate-shared-ap-south-1-reg-01/bootstrap/tofu.tfstate` via `tofu init -backend-config=shared.s3.tfbackend -migrate-state` — see "Moving bootstrap's own state off local disk" below.
+- [x] **Staging** (`928747699841`, `unitsync-staging-admin`)
+  - Planned and applied with `staging.tfvars.example`
+  - State bucket: `us-tfstate-stg-ap-south-1-reg-01`
+  - Encryption: SSE-S3 (`AES256`, `enable_state_kms = false`)
+  - [x] State lives in `s3://us-tfstate-stg-ap-south-1-reg-01/bootstrap/tofu.tfstate` (re-registered via `tofu import` after an accidental local-state deletion during migration; `tofu plan -var-file=staging.tfvars.example` confirms "No changes" against the real bucket/versioning/encryption/public-access-block resources).
 - [ ] **Production** (`982503294631`, `unitsync-production-admin`)
   - `tofu plan -var-file=production.tfvars.example`
   - `tofu apply -var-file=production.tfvars.example`
