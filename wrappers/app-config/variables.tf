@@ -29,6 +29,39 @@ variable "tags" {
   default     = {}
 }
 
+variable "base_domain" {
+  description = "Base domain for this environment (e.g. stg.unitsync.one). Seeds the BASE_DOMAIN config parameter."
+  type        = string
+}
+
+variable "api_public_base_url" {
+  description = "Public base URL for the backend API (e.g. https://api.stg.unitsync.one). Seeds the API_PUBLIC_BASE_URL config parameter."
+  type        = string
+}
+
+variable "platform_admin_origin" {
+  description = "Origin of the platform admin SPA (e.g. https://platform.stg.unitsync.one). Seeds the PLATFORM_ADMIN_ORIGIN config parameter."
+  type        = string
+}
+
+variable "enable_sms" {
+  description = "Provision the MSG91_AUTH_KEY runtime secret key (SMS fallback)."
+  type        = bool
+  default     = false
+}
+
+variable "enable_sentry" {
+  description = "Provision the SENTRY_BACKEND_DSN runtime secret key."
+  type        = bool
+  default     = false
+}
+
+variable "enable_whatsapp_registration" {
+  description = "Provision the WHATSAPP_REGISTRATION_PIN runtime secret key."
+  type        = bool
+  default     = false
+}
+
 variable "enable_voice_ivr" {
   description = "Provision Voice IVR runtime secret keys."
   type        = bool

@@ -54,25 +54,29 @@ locals {
     REDIS_PORT                      = "6379"
     REDIS_TLS                       = "true"
     REDIS_CA_CERT_PATH              = ""
-    MEDIA_BUCKET                    = var.media_bucket_name
-    MEDIA_STORAGE_MODE              = "s3"
-    BULK_UPLOAD_STORAGE_MODE        = "s3"
-    BULK_UPLOAD_UPLOADS_BUCKET      = var.uploads_bucket_name
-    BULK_UPLOAD_REPORTS_BUCKET      = var.reports_bucket_name
-    BULK_UPLOAD_WORKER_INTERVAL_MS  = "2000"
-    BULK_UPLOAD_STALE_JOB_MINUTES   = "5"
-    EMAIL_DELIVERY_MODE             = "whatsapp_only"
-    EMAIL_PROVIDER                  = "disabled"
-    EMAIL_FROM_ADDRESS              = ""
-    EMAIL_TIMEOUT_MS                = "10000"
-    EMAIL_DRY_RUN                   = "false"
-    SMS_FALLBACK_ENABLED            = "false"
-    SMS_PROVIDER_TIMEOUT_MS         = "10000"
-    SENTRY_ENVIRONMENT              = var.env
-    SENTRY_TRACES_SAMPLE_RATE       = "0"
-    ENABLE_API_DOCS                 = ""
-    ENABLE_DEV_ROUTES               = ""
-    DEV_ROUTES_ALLOWED_IPS          = ""
+    # Empty = unverified TLS to RDS (sslmode=require encrypts but does not
+    # verify the server cert in node-postgres). Core-confirmed acceptable for
+    # staging; set to the mounted RDS global CA bundle path before prod.
+    PG_CA_CERT_PATH                = ""
+    MEDIA_BUCKET                   = var.media_bucket_name
+    MEDIA_STORAGE_MODE             = "s3"
+    BULK_UPLOAD_STORAGE_MODE       = "s3"
+    BULK_UPLOAD_UPLOADS_BUCKET     = var.uploads_bucket_name
+    BULK_UPLOAD_REPORTS_BUCKET     = var.reports_bucket_name
+    BULK_UPLOAD_WORKER_INTERVAL_MS = "2000"
+    BULK_UPLOAD_STALE_JOB_MINUTES  = "5"
+    EMAIL_DELIVERY_MODE            = "whatsapp_only"
+    EMAIL_PROVIDER                 = "disabled"
+    EMAIL_FROM_ADDRESS             = ""
+    EMAIL_TIMEOUT_MS               = "10000"
+    EMAIL_DRY_RUN                  = "false"
+    SMS_FALLBACK_ENABLED           = "false"
+    SMS_PROVIDER_TIMEOUT_MS        = "10000"
+    SENTRY_ENVIRONMENT             = var.env
+    SENTRY_TRACES_SAMPLE_RATE      = "0"
+    ENABLE_API_DOCS                = ""
+    ENABLE_DEV_ROUTES              = ""
+    DEV_ROUTES_ALLOWED_IPS         = ""
   }
 
   ssm_config_secret_entries = [

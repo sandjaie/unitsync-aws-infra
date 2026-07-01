@@ -45,28 +45,53 @@ out under **Core action**.
 
 ## 5. Secrets (Secrets Manager `/us/<slug>/backend/runtime`)
 
-Always-on runtime secret keys:
+Always-on runtime secret keys (the minimal staging boot set):
 
 - `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_ACCESS_TOKEN`
 - `PLATFORM_TOTP_ENCRYPTION_KEY` (non-rotating — see below)
-- `MSG91_AUTH_KEY`
-- `SENTRY_BACKEND_DSN`
-- `SESSION_SECRET` (added — always present)
+- `SESSION_SECRET` (always present)
 - `DATABASE_URL` (see §6)
 
 Non-rotating keys (rotating breaks decryption of existing data):
 
 - `PLATFORM_TOTP_ENCRYPTION_KEY`
 
-Conditional keys — created only when the provider is enabled in staging. Gated
+Conditional keys — created only when the feature is enabled in staging. Gated
 behind module feature flags (`enable_*`), all **default `false`** for staging now:
 
+- SMS fallback: `MSG91_AUTH_KEY` — `enable_sms = false` (SMS is off in staging).
+- Sentry: `SENTRY_BACKEND_DSN` — `enable_sentry = false`. Recommended once the
+  backend is wired to Sentry; otherwise backend errors are not reported.
+- WhatsApp registration: `WHATSAPP_REGISTRATION_PIN` —
+  `enable_whatsapp_registration = false`. Only needed while registering the number.
 - Voice IVR: `VOICE_IVR_AUTH_TOKEN`, `VOICE_IVR_WEBHOOK_SECRET`,
   `VOICE_IVR_FINGERPRINT_SECRET` — `enable_voice_ivr = false`.
 - Expo: `EXPO_ACCESS_TOKEN` — `enable_expo = false`. **Likely first to flip on:**
   `unitsync-guard-android` runs in staging mode and may need Expo push.
 - Email provider API key — `enable_email_provider_key = false`. **Core action:**
   confirm the exact env var name before this flips on (do not guess).
+
+`PG_PASSWORD` is intentionally **not** a runtime key: the RDS password source of
+truth is the postgres-stack managed master user secret, and the app reads only
+`DATABASE_URL` (decision G1, §6).
+
+`REDIS_PASSWORD` is intentionally **not** a key in this secret either.
+ElastiCache AUTH is **always enabled** in staging (`modules/redis` sets
+`auth_token` unconditionally — there is no opt-out flag). The value is injected
+straight into the ECS container from the **cache stack's own** auth-token
+secret (`redis_auth_token_secret_arn`, `modules/ecs-service`), not from this
+runtime blob.
+
+**Open question (infra → core):** the ECS task definition's `secrets` block
+only maps `DATABASE_URL`, `SESSION_SECRET`, and `REDIS_PASSWORD` from Secrets
+Manager into the container environment. `WHATSAPP_APP_SECRET`,
+`WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_ACCESS_TOKEN`, and
+`PLATFORM_TOTP_ENCRYPTION_KEY` are **not** wired as container env vars today.
+Confirm whether the app reads these via `process.env` (in which case the task
+definition needs four more `secrets` entries) or fetches the whole runtime
+secret JSON itself via the AWS SDK at boot (the task role already has
+`secretsmanager:GetSecretValue` on this secret) — current wiring only works
+under the second model.
 
 No Razorpay variables exist yet — intentionally omitted.
 
@@ -105,31 +130,82 @@ Why this over the alternatives:
 - *Keep discrete `PG_*` vars too*: contradicts the app contract (app reads only
   `DATABASE_URL`) and doubles the surface. Rejected.
 
-### Core action (unitsync-core)
+### Core confirmation (resolved)
 
-- Confirm the app reads `DATABASE_URL` exclusively (e.g. `pg`/Prisma) and accepts
-  `sslmode=require`.
-- Confirm the database name and application role/user (infra assumes db `unitsync`,
-  user `app` — adjust here if different).
+- **Confirmed:** the app uses `pg` (node-postgres) and reads only `DATABASE_URL`
+  (no `PGHOST`/discrete `PG_*`). No `PG_PASSWORD` needed — matches the
+  implementation above.
+- **Confirmed:** db `unitsync`, user `app` is correct; the app accepts whatever
+  the URL contains and hardcodes nothing.
+- **New finding (core):** `?sslmode=require` alone gives node-postgres
+  encrypted-but-unverified TLS (unlike libpq). Verified TLS needs
+  `PG_CA_CERT_PATH` pointing at the RDS global CA bundle mounted in the task —
+  same pattern as `REDIS_CA_CERT_PATH`. Added as an SSM config key
+  (`modules/secrets`) and as a container env var defaulting to `""`
+  (`modules/ecs-service`), matching the existing Redis pattern. **Acceptable for
+  staging as unverified TLS; must mount the real CA bundle and set this before
+  production.**
 
 ## 7. SSM config parameters (`/us/<slug>/backend/config/<NAME>`)
 
-Created as non-secret config (names owned by IaC; values are plain config):
+Scope is the minimal "set-these" staging set: only vars with no safe app default
+(or that are staging-specific), plus infra-derived endpoints/buckets. Names are
+owned by IaC; values are plain config seeded with known values or a placeholder
+and then owned out of band.
 
-- `BASE_DOMAIN=stg.unitsync.one`
-- `MULTI_SOCIETY_HOSTING=1`
-- `AWS_REGION=ap-south-1`
-- `NODE_ENV=production`
-- Bucket names: `MEDIA_BUCKET`, `BULK_UPLOAD_UPLOADS_BUCKET`,
-  `BULK_UPLOAD_REPORTS_BUCKET`
-- Every `*_STORAGE_MODE` flipped to the **S3** mode (they default to local disk;
-  see core §14.3/G3). **Core action:** provide the full list of `*_STORAGE_MODE`
-  var names and their S3-mode values; infra currently encodes
-  `BULK_UPLOAD_STORAGE_MODE` and leaves a documented slot for the rest.
-- Public-URL / CORS vars (core §14.4). **Core action:** provide exact names.
-- `DNS_PROVISIONING_ENABLED=false`
-- `S3_ENDPOINT` is **never set** (removed). AWS SDK derives the regional S3
-  endpoint; a custom `S3_ENDPOINT` would break SigV4/presigning against real S3.
+Created (names owned by IaC):
+
+- Core: `NODE_ENV=production`, `UNITSYNC_ENV=staging` (seeded from the env name so
+  the boot-time env check does not throw), `AWS_REGION=ap-south-1`, `BASE_DOMAIN`,
+  `MULTI_SOCIETY_HOSTING=1`, `DNS_PROVISIONING_ENABLED=false`,
+  `PG_CA_CERT_PATH` (empty in staging — see §6 core confirmation).
+- Public-URL / CORS (core §14.4, **core-confirmed required** — without these the
+  browser SPAs get 403 on every API call): `API_PUBLIC_BASE_URL`, `CAC_BASE_URL`,
+  `CAC_DEEP_LINK_BASE`, `PREAPPROVAL_PASS_PUBLIC_BASE_URL`,
+  `COMMUNITY_ADMIN_ORIGIN`, `PLATFORM_ADMIN_ORIGIN`. `API_PUBLIC_BASE_URL` and
+  `PLATFORM_ADMIN_ORIGIN` are seeded automatically from `env.hcl`; the rest are
+  operator-set per staging.
+  **Open question (infra → core):** `COMMUNITY_ADMIN_ORIGIN` is documented as
+  "the CAC origin," but CAC is multi-tenant (`*.stg.unitsync.one`, e.g.
+  `greenvalley.stg.unitsync.one`). Confirm whether the CORS check does an exact
+  origin match or a suffix/wildcard match against `BASE_DOMAIN` — a single
+  static origin string cannot represent every tenant subdomain.
+- WhatsApp per-env identifiers: `WHATSAPP_PHONE_NUMBER_ID`,
+  `WHATSAPP_BUSINESS_ACCOUNT_ID`, `WHATSAPP_PUBLIC_PHONE_E164`.
+- Infra-derived endpoints/buckets: `REDIS_HOST`, `REDIS_PORT`, `REDIS_TLS`,
+  `REDIS_CA_CERT_PATH`, `MEDIA_BUCKET`, `BULK_UPLOAD_UPLOADS_BUCKET`,
+  `BULK_UPLOAD_REPORTS_BUCKET`.
+
+Intentionally **not** created in SSM (leave unset — app defaults are correct,
+**core-confirmed**): `LOG_LEVEL`, `PORT`, `WHATSAPP_TOKEN_CHECK_TIMEOUT_MS`,
+`EMAIL_*`, `SMS_*`, `MSG91_DLT_TEMPLATE_ID`, `MSG91_SENDER_ID`,
+`BULK_UPLOAD_WORKER_INTERVAL_MS`, `BULK_UPLOAD_STALE_JOB_MINUTES`,
+`SENTRY_ENVIRONMENT`, `SENTRY_TRACES_SAMPLE_RATE`, `PLATFORM_LEAD_OPERATOR_IDS`.
+
+**Caveat:** `modules/ecs-service` independently hardcodes several of these
+(`LOG_LEVEL`, `PORT`, `EMAIL_*`, `SMS_*`, `WHATSAPP_TOKEN_CHECK_TIMEOUT_MS`,
+`BULK_UPLOAD_WORKER_INTERVAL_MS`, `BULK_UPLOAD_STALE_JOB_MINUTES`,
+`SENTRY_ENVIRONMENT`, `SENTRY_TRACES_SAMPLE_RATE`) directly as container
+`environment` values, re-pinning the same app defaults at the ECS layer. Not
+removed from SSM (no parameters are created), but the container still receives
+these as explicit env vars rather than falling through to the app's internal
+default. Harmless today; candidate cleanup if `modules/ecs-service`'s
+`generated_environment` is ever slimmed to match this list exactly.
+
+Intentionally **not** created (must-not-be-set / unread by code,
+**core-confirmed**):
+
+- `ENABLE_API_DOCS`, `ENABLE_DEV_ROUTES`, `DEV_ROUTES_ALLOWED_IPS` — core §14.8
+  says these must not be enabled in staging; absent = off, the safe state. (The
+  ECS task definition also pins these to `""` directly, so the container value
+  is empty even though no SSM parameter exists for them.)
+- `MEDIA_STORAGE_MODE` — no code reads it (phantom param), **core-confirmed**.
+- `*_STORAGE_MODE` (incl. `BULK_UPLOAD_STORAGE_MODE`) — **decision G3 updated**:
+  the app now defaults to S3, so the storage-mode params are no longer set in
+  SSM (the ECS task definition still pins `BULK_UPLOAD_STORAGE_MODE=s3`/
+  `MEDIA_STORAGE_MODE=s3` directly as container env vars; harmless redundancy).
+- `S3_ENDPOINT` — AWS SDK derives the regional S3 endpoint; a custom
+  `S3_ENDPOINT` would break SigV4/presigning against real S3.
 
 ## 8. Storage — SSE-S3 for staging (decision G4)
 
