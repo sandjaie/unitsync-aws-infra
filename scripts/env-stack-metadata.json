@@ -35,7 +35,7 @@
         },
         "backend-service": {
           "summary": "ECS Fargate cluster, service, and task IAM for the backend API. Includes the Flyway migration task definition.",
-          "notes": "Run the one-shot Flyway migration ECS task (`*-ecs-task-flyway-migrate-*`) against RDS and confirm success before rolling out the service. See [aws-staging-decisions.md](../../../docs/design/aws-staging-decisions.md) (G5).\n\nImage tags come from `env.hcl`: `backend_image_tag`, `flyway_image_tag`.\n"
+          "notes": "Run the one-shot Flyway migration ECS task (`*-ecs-task-flyway-migrate-*`) against RDS and confirm success before rolling out the service. See [aws-staging-decisions.md](../../../docs/design/aws-staging-decisions.md) (G5).\n\nImage tags come from `env.hcl`: `backend_image_tag`, `flyway_image_tag`.\n\n**Blocker (2026-07-01):** `backend_image_tag` now points at a real image (`develop-45d504b`) pushed to the shared `backend-api` ECR repository, but the shared `migrate` ECR repository is still empty — no Flyway image has been built/pushed yet, so `flyway_image_tag` stays at `bootstrap-placeholder`. `modules/ecs-service` gates this stack's ECS rollout on running the Flyway image first, so **do not apply this stack** until `flyway_image_tag` is bumped to a real, pushed tag.\n"
         },
         "frontend-cac": {
           "summary": "S3 origin and CloudFront distribution for multi-tenant CAC SPAs (`*.stg.unitsync.one`).",
