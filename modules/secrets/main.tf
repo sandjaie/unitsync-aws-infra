@@ -76,9 +76,12 @@ locals {
   #     BULK_UPLOAD_UPLOADS_BUCKET, BULK_UPLOAD_REPORTS_BUCKET.
   #   - Tier 4 (omitted entirely — not derivable, but a placeholder value
   #     would defeat a safe app-side fallback): CAC_BASE_URL (dead code, no
-  #     reader), COMMUNITY_ADMIN_ORIGIN (core-confirmed: usually blank when
-  #     BASE_DOMAIN is set), CAC_DEEP_LINK_BASE (not needed yet; its fallback
-  #     is the prod apex domain, unsafe for staging).
+  #     reader), COMMUNITY_ADMIN_ORIGIN (core-confirmed: the localhost fallback
+  #     is never used once BASE_DOMAIN is set — the tenant regex handles CORS),
+  #     CAC_DEEP_LINK_BASE (not needed yet; its fallback is the prod apex
+  #     domain, unsafe for staging), PREAPPROVAL_PASS_PUBLIC_BASE_URL
+  #     (core-confirmed: falls back to API_PUBLIC_BASE_URL, safe to leave
+  #     absent — do not set a placeholder or a mirrored value).
   #   - App defaults are correct, leave unset: LOG_LEVEL, PORT,
   #     WHATSAPP_TOKEN_CHECK_TIMEOUT_MS, EMAIL_*, SMS_*, MSG91_DLT_TEMPLATE_ID,
   #     MSG91_SENDER_ID, BULK_UPLOAD_WORKER_INTERVAL_MS,
@@ -92,9 +95,6 @@ locals {
   config_parameter_keys = [
     # Public URLs (core §14.4)
     "API_PUBLIC_BASE_URL",
-    # Falls back to API_PUBLIC_BASE_URL in app code; seeded with the same
-    # value explicitly below so the placeholder never shadows that fallback.
-    "PREAPPROVAL_PASS_PUBLIC_BASE_URL",
     "PLATFORM_ADMIN_ORIGIN",
     # WhatsApp per-env identifiers (non-secret, Meta-assigned — not derivable)
     "WHATSAPP_PHONE_NUMBER_ID",
@@ -111,12 +111,10 @@ locals {
   # ignore_changes = [value] so operator/deploy updates never show as drift.
   # API_PUBLIC_BASE_URL/PLATFORM_ADMIN_ORIGIN are derived from the same env.hcl
   # domain locals other stacks use (certificates, frontend-platform) so staging
-  # boots correctly without a manual SSM edit. PREAPPROVAL_PASS_PUBLIC_BASE_URL
-  # mirrors API_PUBLIC_BASE_URL (see decisions §7, Tier 3).
+  # boots correctly without a manual SSM edit.
   known_config_values = {
-    API_PUBLIC_BASE_URL              = var.api_public_base_url
-    PREAPPROVAL_PASS_PUBLIC_BASE_URL = var.api_public_base_url
-    PLATFORM_ADMIN_ORIGIN            = var.platform_admin_origin
+    API_PUBLIC_BASE_URL   = var.api_public_base_url
+    PLATFORM_ADMIN_ORIGIN = var.platform_admin_origin
   }
 
   config_placeholder = "managed-out-of-band"

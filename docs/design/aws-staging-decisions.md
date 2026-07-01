@@ -220,11 +220,6 @@ Set directly by `modules/ecs-service` from its own dependency inputs:
 
 - `API_PUBLIC_BASE_URL`, `PLATFORM_ADMIN_ORIGIN` — seeded automatically from
   `env.hcl` (`https://api.stg.unitsync.one`, `https://platform.stg.unitsync.one`).
-- `PREAPPROVAL_PASS_PUBLIC_BASE_URL` — seeded automatically to the same value
-  as `API_PUBLIC_BASE_URL` (the app's own fallback is
-  `PREAPPROVAL_PASS_PUBLIC_BASE_URL ?? API_PUBLIC_BASE_URL`; infra sets it
-  explicitly rather than relying on the placeholder, which would otherwise
-  defeat that fallback — see rule 4).
 - WhatsApp per-env identifiers (genuinely external, Meta-assigned — cannot be
   derived): `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_BUSINESS_ACCOUNT_ID`,
   `WHATSAPP_PUBLIC_PHONE_E164`. Placeholder until operator-set.
@@ -235,11 +230,12 @@ Set directly by `modules/ecs-service` from its own dependency inputs:
   (`docs/reference/configuration/config-audit-2026-05-31.md` in the core repo)
   confirms it has no reader; the code uses `CAC_DEEP_LINK_BASE` instead. Not
   created in SSM at all.
-- `COMMUNITY_ADMIN_ORIGIN` — **core-confirmed** (resolved): tenant CAC
-  subdomains (`*.stg.unitsync.one`) are auto-covered by the app's
-  `BASE_DOMAIN`-derived CORS regex, and this var is "usually blank when using
-  `BASE_DOMAIN`" in production. The intended steady-state is *absent*, not
-  placeholder-until-set, so it is not created in SSM.
+- `COMMUNITY_ADMIN_ORIGIN` — **core-confirmed** (resolved): the localhost
+  fallback is never used once `BASE_DOMAIN` is set — tenant CAC subdomains
+  (`*.stg.unitsync.one`) are auto-covered by the app's `BASE_DOMAIN`-derived
+  CORS regex. The intended steady-state is *absent*, not placeholder-until-set
+  and not an explicit empty string (AWS SSM rejects empty-string parameter
+  values outright), so it is not created in SSM.
 - `CAC_DEEP_LINK_BASE` — used by WhatsApp complaint-link templates, but the
   app's own fallback (`https://cac.unitsync.one/{{1}}`) is the **production**
   apex domain, so it isn't a safe default for staging either. Not needed for
@@ -247,6 +243,12 @@ Set directly by `modules/ecs-service` from its own dependency inputs:
   now rather than set to a value that would defeat the fallback. Add back
   once the feature is exercised in staging and the correct tenant-aware value
   is confirmed.
+- `PREAPPROVAL_PASS_PUBLIC_BASE_URL` — **core-confirmed** (resolved): falls
+  back to `API_PUBLIC_BASE_URL` in app code
+  (`PREAPPROVAL_PASS_PUBLIC_BASE_URL ?? BACKEND_PUBLIC_BASE_URL ??
+  API_PUBLIC_BASE_URL`), safe to leave absent. Do not set a placeholder or a
+  mirrored value — core's explicit instruction is to omit it entirely rather
+  than have infra duplicate `API_PUBLIC_BASE_URL` into a second parameter.
 
 Intentionally **not** created anywhere (leave unset — app defaults are
 correct, **core-confirmed**): `LOG_LEVEL`, `PORT`,

@@ -43,12 +43,11 @@ dependency "app_config" {
     runtime_secret_arn      = "arn:aws:secretsmanager:ap-south-1:928747699841:secret:/us/stg/backend/runtime-AbCdEf"
     config_parameter_prefix = "/us/stg/backend/config"
     config_parameter_names = {
-      API_PUBLIC_BASE_URL              = "/us/stg/backend/config/API_PUBLIC_BASE_URL"
-      PREAPPROVAL_PASS_PUBLIC_BASE_URL = "/us/stg/backend/config/PREAPPROVAL_PASS_PUBLIC_BASE_URL"
-      PLATFORM_ADMIN_ORIGIN            = "/us/stg/backend/config/PLATFORM_ADMIN_ORIGIN"
-      WHATSAPP_PHONE_NUMBER_ID         = "/us/stg/backend/config/WHATSAPP_PHONE_NUMBER_ID"
-      WHATSAPP_BUSINESS_ACCOUNT_ID     = "/us/stg/backend/config/WHATSAPP_BUSINESS_ACCOUNT_ID"
-      WHATSAPP_PUBLIC_PHONE_E164       = "/us/stg/backend/config/WHATSAPP_PUBLIC_PHONE_E164"
+      API_PUBLIC_BASE_URL          = "/us/stg/backend/config/API_PUBLIC_BASE_URL"
+      PLATFORM_ADMIN_ORIGIN        = "/us/stg/backend/config/PLATFORM_ADMIN_ORIGIN"
+      WHATSAPP_PHONE_NUMBER_ID     = "/us/stg/backend/config/WHATSAPP_PHONE_NUMBER_ID"
+      WHATSAPP_BUSINESS_ACCOUNT_ID = "/us/stg/backend/config/WHATSAPP_BUSINESS_ACCOUNT_ID"
+      WHATSAPP_PUBLIC_PHONE_E164   = "/us/stg/backend/config/WHATSAPP_PUBLIC_PHONE_E164"
     }
   }
 }
