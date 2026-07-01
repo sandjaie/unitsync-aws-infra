@@ -305,8 +305,8 @@ resource "aws_ecs_task_definition" "backend" {
         },
       ]
 
-      # Codex PR#3 (P1, valid): ECS valueFrom requires a concrete secret ARN
-      # (no account/* wildcards). Wired from app-config output; fixed in 30db989.
+      # App reads all secrets via process.env (no Secrets Manager SDK at boot).
+      # Runtime JSON keys and REDIS_PASSWORD from the cache auth-token secret.
       secrets = concat([
         {
           name      = "DATABASE_URL"
@@ -315,6 +315,22 @@ resource "aws_ecs_task_definition" "backend" {
         {
           name      = "SESSION_SECRET"
           valueFrom = "${var.runtime_secret_arn}:SESSION_SECRET::"
+        },
+        {
+          name      = "WHATSAPP_APP_SECRET"
+          valueFrom = "${var.runtime_secret_arn}:WHATSAPP_APP_SECRET::"
+        },
+        {
+          name      = "WHATSAPP_VERIFY_TOKEN"
+          valueFrom = "${var.runtime_secret_arn}:WHATSAPP_VERIFY_TOKEN::"
+        },
+        {
+          name      = "WHATSAPP_ACCESS_TOKEN"
+          valueFrom = "${var.runtime_secret_arn}:WHATSAPP_ACCESS_TOKEN::"
+        },
+        {
+          name      = "PLATFORM_TOTP_ENCRYPTION_KEY"
+          valueFrom = "${var.runtime_secret_arn}:PLATFORM_TOTP_ENCRYPTION_KEY::"
         },
         {
           name      = "REDIS_PASSWORD"
