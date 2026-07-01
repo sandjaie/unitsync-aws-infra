@@ -182,11 +182,15 @@ duplicate/dead entries had crept into SSM (see "Guard-rail" below).
 1. **Sensitive/rotatable → Secrets Manager runtime blob** (`modules/secrets`
    `base_runtime_secret_keys`, §5). IaC owns only key names; values are always
    set out-of-band.
-2. **Fully derivable from another stack's Terraform output → the ECS task's
-   generated container `environment`** (`modules/ecs-service`
-   `generated_environment`), wired in via that stack's own `dependency`
-   blocks. **Never** duplicate these into SSM — the ECS agent doesn't read
-   them from there (see guard-rail).
+2. **Fully knowable from Terraform alone → the ECS task's generated container
+   `environment`** (`modules/ecs-service` `generated_environment`). This
+   covers both values wired in via `dependency` blocks on another stack's
+   output (`REDIS_HOST`, bucket names) *and* plain `env.hcl` locals computed
+   directly in `backend-service`'s own `terragrunt.hcl` (`BASE_DOMAIN`,
+   `API_PUBLIC_BASE_URL`, `PLATFORM_ADMIN_ORIGIN`) — either way, Terraform
+   already knows the value with no operator input needed. **Never** duplicate
+   these into SSM — the ECS agent doesn't read them from there (see
+   guard-rail).
 3. **Non-secret, not derivable, and the app always needs a value present →
    SSM parameter** (`modules/secrets` `config_parameter_keys`). Seeded with a
    real value when known, otherwise the `managed-out-of-band` placeholder
@@ -206,10 +210,18 @@ OpenTofu itself, not just by convention.
 
 ### Tier 2 — generated container environment (no SSM, no Secrets Manager)
 
-Set directly by `modules/ecs-service` from its own dependency inputs:
+Set directly by `modules/ecs-service` from its own dependency inputs. Note
+that "derivable from Terraform" includes plain `env.hcl` locals computed
+independently in each stack's own `terragrunt.hcl` (like `BASE_DOMAIN`), not
+just values that flow through another stack's `dependency` block — that
+broader reading is what moved `API_PUBLIC_BASE_URL`/`PLATFORM_ADMIN_ORIGIN`
+here on 2026-07-01 (they were previously, inconsistently, routed through SSM
+even though they're computed the exact same way as `BASE_DOMAIN`):
 
 - `NODE_ENV=production`, `UNITSYNC_ENV`, `AWS_REGION`, `BASE_DOMAIN`,
-  `MULTI_SOCIETY_HOSTING=true`, `DNS_PROVISIONING_ENABLED=false`.
+  `API_PUBLIC_BASE_URL`, `PLATFORM_ADMIN_ORIGIN`, `MULTI_SOCIETY_HOSTING=true`,
+  `DNS_PROVISIONING_ENABLED=false` — all computed from `env.hcl` locals
+  directly in `backend-service`'s own `terragrunt.hcl`.
 - `PG_CA_CERT_PATH` (empty in staging — see §6 core confirmation).
 - `REDIS_HOST`, `REDIS_PORT`, `REDIS_TLS`, `REDIS_CA_CERT_PATH` (empty in
   staging, same reasoning as `PG_CA_CERT_PATH`) — from the `cache` stack.
@@ -218,11 +230,11 @@ Set directly by `modules/ecs-service` from its own dependency inputs:
 
 ### Tier 3 — SSM config parameters (`/us/<slug>/backend/config/<NAME>`)
 
-- `API_PUBLIC_BASE_URL`, `PLATFORM_ADMIN_ORIGIN` — seeded automatically from
-  `env.hcl` (`https://api.stg.unitsync.one`, `https://platform.stg.unitsync.one`).
-- WhatsApp per-env identifiers (genuinely external, Meta-assigned — cannot be
-  derived): `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_BUSINESS_ACCOUNT_ID`,
-  `WHATSAPP_PUBLIC_PHONE_E164`. Placeholder until operator-set.
+WhatsApp per-env identifiers (genuinely external, Meta-assigned — cannot be
+derived): `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_BUSINESS_ACCOUNT_ID`,
+`WHATSAPP_PUBLIC_PHONE_E164`. Placeholder until operator-set. As of
+2026-07-01 these are the **only** SSM config parameters — every other
+non-secret value is either Tier 2 (derivable) or Tier 4 (omitted).
 
 ### Tier 4 — intentionally omitted from Terraform entirely
 

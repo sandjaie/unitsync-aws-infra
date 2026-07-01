@@ -43,8 +43,6 @@ dependency "app_config" {
     runtime_secret_arn      = "arn:aws:secretsmanager:ap-south-1:982503294631:secret:/us/prod/backend/runtime-AbCdEf"
     config_parameter_prefix = "/us/prod/backend/config"
     config_parameter_names = {
-      API_PUBLIC_BASE_URL          = "/us/prod/backend/config/API_PUBLIC_BASE_URL"
-      PLATFORM_ADMIN_ORIGIN        = "/us/prod/backend/config/PLATFORM_ADMIN_ORIGIN"
       WHATSAPP_PHONE_NUMBER_ID     = "/us/prod/backend/config/WHATSAPP_PHONE_NUMBER_ID"
       WHATSAPP_BUSINESS_ACCOUNT_ID = "/us/prod/backend/config/WHATSAPP_BUSINESS_ACCOUNT_ID"
       WHATSAPP_PUBLIC_PHONE_E164   = "/us/prod/backend/config/WHATSAPP_PUBLIC_PHONE_E164"
@@ -108,6 +106,8 @@ inputs = merge(local.env_config.locals.common_inputs, {
   config_parameter_prefix      = dependency.app_config.outputs.config_parameter_prefix
   config_parameter_names       = dependency.app_config.outputs.config_parameter_names
   base_domain                  = local.env_config.locals.domain_name
+  api_public_base_url          = "https://${local.env_config.locals.api_domain_name}"
+  platform_admin_origin        = "https://${local.env_config.locals.admin_domain_name}"
   database_endpoint            = dependency.postgres.outputs.database_endpoint
   database_password_secret_arn = dependency.postgres.outputs.database_password_secret_arn
   redis_endpoint               = dependency.cache.outputs.redis_endpoint

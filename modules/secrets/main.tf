@@ -65,15 +65,19 @@ locals {
   # Non-secret config parameters (SSM). Names owned by IaC. See decisions §7
   # for the full four-tier rule (secret / generated-container-env / SSM /
   # omitted) and the per-key rationale below — this local only carries Tier 3
-  # (SSM: non-derivable, always-needed values).
+  # (SSM: non-derivable, always-needed values). After moving API_PUBLIC_BASE_URL
+  # and PLATFORM_ADMIN_ORIGIN to Tier 2 (they're env.hcl-derived, exactly like
+  # BASE_DOMAIN — no reason for them to differ), Tier 3 now holds only values
+  # that are genuinely external and cannot be known by Terraform at all.
   #
   # NOT included here (see decisions §7 for the full explanation of each):
   #   - Tier 2 (generated container env, ecs-service's own dependency inputs,
   #     never duplicated into SSM — enforced by a `check` block in
   #     modules/ecs-service): NODE_ENV, UNITSYNC_ENV, AWS_REGION, BASE_DOMAIN,
-  #     MULTI_SOCIETY_HOSTING, DNS_PROVISIONING_ENABLED, PG_CA_CERT_PATH,
-  #     REDIS_HOST, REDIS_PORT, REDIS_TLS, REDIS_CA_CERT_PATH, MEDIA_BUCKET,
-  #     BULK_UPLOAD_UPLOADS_BUCKET, BULK_UPLOAD_REPORTS_BUCKET.
+  #     API_PUBLIC_BASE_URL, PLATFORM_ADMIN_ORIGIN, MULTI_SOCIETY_HOSTING,
+  #     DNS_PROVISIONING_ENABLED, PG_CA_CERT_PATH, REDIS_HOST, REDIS_PORT,
+  #     REDIS_TLS, REDIS_CA_CERT_PATH, MEDIA_BUCKET, BULK_UPLOAD_UPLOADS_BUCKET,
+  #     BULK_UPLOAD_REPORTS_BUCKET.
   #   - Tier 4 (omitted entirely — not derivable, but a placeholder value
   #     would defeat a safe app-side fallback): CAC_BASE_URL (dead code, no
   #     reader), COMMUNITY_ADMIN_ORIGIN (core-confirmed: the localhost fallback
@@ -93,9 +97,6 @@ locals {
   #     decision G3), S3_ENDPOINT (breaks SigV4 presigning), discrete
   #     PGHOST/PGPORT/PGDATABASE/PG_USER (app reads DATABASE_URL only — G1).
   config_parameter_keys = [
-    # Public URLs (core §14.4)
-    "API_PUBLIC_BASE_URL",
-    "PLATFORM_ADMIN_ORIGIN",
     # WhatsApp per-env identifiers (non-secret, Meta-assigned — not derivable)
     "WHATSAPP_PHONE_NUMBER_ID",
     "WHATSAPP_BUSINESS_ACCOUNT_ID",
@@ -106,16 +107,10 @@ locals {
     for key in local.config_parameter_keys : key => "${local.config_parameter_prefix}/${key}"
   }
 
-  # Values that infra knows at provision time. Everything else is seeded with a
-  # placeholder and then owned out of band — every parameter uses
-  # ignore_changes = [value] so operator/deploy updates never show as drift.
-  # API_PUBLIC_BASE_URL/PLATFORM_ADMIN_ORIGIN are derived from the same env.hcl
-  # domain locals other stacks use (certificates, frontend-platform) so staging
-  # boots correctly without a manual SSM edit.
-  known_config_values = {
-    API_PUBLIC_BASE_URL   = var.api_public_base_url
-    PLATFORM_ADMIN_ORIGIN = var.platform_admin_origin
-  }
+  # No config_parameter_keys currently have a Terraform-known value — all three
+  # are genuinely external (Meta-assigned) and always seed as the placeholder
+  # below until an operator sets them.
+  known_config_values = {}
 
   config_placeholder = "managed-out-of-band"
 }

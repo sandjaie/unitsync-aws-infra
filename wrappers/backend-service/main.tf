@@ -23,6 +23,8 @@ module "ecs_service" {
   config_parameter_prefix      = var.config_parameter_prefix
   config_parameter_names       = var.config_parameter_names
   base_domain                  = var.base_domain
+  api_public_base_url          = var.api_public_base_url
+  platform_admin_origin        = var.platform_admin_origin
   database_password_secret_arn = var.database_password_secret_arn
   redis_auth_token_secret_arn  = var.redis_auth_token_secret_arn
   database_endpoint            = var.database_endpoint

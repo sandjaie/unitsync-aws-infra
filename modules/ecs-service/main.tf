@@ -48,6 +48,8 @@ locals {
     NODE_ENV                 = "production"
     UNITSYNC_ENV             = var.env
     BASE_DOMAIN              = var.base_domain
+    API_PUBLIC_BASE_URL      = var.api_public_base_url
+    PLATFORM_ADMIN_ORIGIN    = var.platform_admin_origin
     MULTI_SOCIETY_HOSTING    = "true"
     DNS_PROVISIONING_ENABLED = "false"
     AWS_REGION               = var.aws_region

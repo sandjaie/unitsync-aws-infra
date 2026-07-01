@@ -3,6 +3,7 @@
 
 | Name | Description | Type | Default | Required |
 | ---- | ----------- | ---- | ------- | :------: |
+| <a name="input_api_public_base_url"></a> [api\_public\_base\_url](#input\_api\_public\_base\_url) | Public base URL for the backend API (e.g. https://api.stg.unitsync.one). Derived from env.hcl, same as base\_domain — see decisions §7 Tier 2. | `string` | n/a | yes |
 | <a name="input_assign_public_ip"></a> [assign\_public\_ip](#input\_assign\_public\_ip) | Whether ECS Fargate tasks should receive public IP addresses. | `bool` | n/a | yes |
 | <a name="input_aws_region"></a> [aws\_region](#input\_aws\_region) | AWS region for this environment. | `string` | n/a | yes |
 | <a name="input_backend_subnet_ids"></a> [backend\_subnet\_ids](#input\_backend\_subnet\_ids) | Subnet IDs selected for backend ECS tasks. | `list(string)` | n/a | yes |
@@ -21,6 +22,7 @@
 | <a name="input_media_bucket_name"></a> [media\_bucket\_name](#input\_media\_bucket\_name) | S3 bucket name for media objects. | `string` | n/a | yes |
 | <a name="input_migrate_repository_url"></a> [migrate\_repository\_url](#input\_migrate\_repository\_url) | ECR repository URL for the dedicated Flyway migration image (Flyway CLI + this release's SQL migration files). | `string` | n/a | yes |
 | <a name="input_name_prefix"></a> [name\_prefix](#input\_name\_prefix) | Common readable name prefix: us-<env>-<region>. | `string` | n/a | yes |
+| <a name="input_platform_admin_origin"></a> [platform\_admin\_origin](#input\_platform\_admin\_origin) | Origin of the platform admin SPA (e.g. https://platform.stg.unitsync.one). Derived from env.hcl, same as base\_domain — see decisions §7 Tier 2. | `string` | n/a | yes |
 | <a name="input_project_name"></a> [project\_name](#input\_project\_name) | Human-readable project name used in tags. | `string` | n/a | yes |
 | <a name="input_project_prefix"></a> [project\_prefix](#input\_project\_prefix) | Short project prefix used in AWS names. | `string` | n/a | yes |
 | <a name="input_queue_arn"></a> [queue\_arn](#input\_queue\_arn) | WhatsApp outbound queue ARN for task IAM policies. | `string` | n/a | yes |

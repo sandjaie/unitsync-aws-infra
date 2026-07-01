@@ -89,6 +89,14 @@ variable "base_domain" {
   description = "Base domain for the environment."
   type        = string
 }
+variable "api_public_base_url" {
+  description = "Public base URL for the backend API."
+  type        = string
+}
+variable "platform_admin_origin" {
+  description = "Origin of the platform admin SPA."
+  type        = string
+}
 variable "database_password_secret_arn" {
   description = "Secrets Manager secret ARN containing the RDS managed master user password JSON."
   type        = string
