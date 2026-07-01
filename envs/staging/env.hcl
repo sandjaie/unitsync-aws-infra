@@ -33,10 +33,16 @@ locals {
 
   cloudfront_certificate_region = "us-east-1"
   alb_certificate_region        = local.aws_region
-  backend_image_tag             = "bootstrap-placeholder"
+  backend_image_tag             = "develop-45d504b"
   # Tag of the dedicated migrator image (Flyway CLI + this release's SQL
   # migrations) in the shared "migrate" ECR repository. Must be bumped
   # alongside backend_image_tag whenever a release changes the schema.
+  #
+  # BLOCKER: the shared "migrate" ECR repository is currently empty — no
+  # Flyway image has been built/pushed yet, so "bootstrap-placeholder" is
+  # not a real tag. modules/ecs-service gates the backend-service ECS
+  # rollout on running this image first (decision G5), so do NOT apply
+  # envs/staging/backend-service until this is set to a real, pushed tag.
   flyway_image_tag = "bootstrap-placeholder"
 
   extra_tags = {

@@ -38,3 +38,9 @@ variable "enable_state_kms" {
   type        = bool
   default     = true
 }
+
+variable "state_reader_account_ids" {
+  description = "AWS account IDs granted cross-account read (s3:GetObject + kms:Decrypt) on this bucket's shared/* state objects. Set only on the shared account bootstrap so staging/production can resolve the Terragrunt \"registry\" dependency; leave empty elsewhere."
+  type        = list(string)
+  default     = []
+}

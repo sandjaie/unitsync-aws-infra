@@ -8,11 +8,25 @@ DNS validation records must be published in the **shared-account** Route 53 host
 
 ### Registrar cutover deferred (Namecheap → Route 53)
 
-**Status (2026-06-30):** `unitsync.one` nameservers still point at **Namecheap** (`dns1.registrar-servers.com`, `dns2.registrar-servers.com`). The shared-account Route 53 hosted zone (`unitsync.one`, `Z05283552HR935E24242D`) exists, and ACM validation CNAMEs for this stack are already published in that zone. ACM certificates remain `PENDING_VALIDATION` until public DNS delegates to Route 53.
+**Status (2026-07-01, done):** Nameservers for `unitsync.one` were switched at Namecheap to the shared-account Route 53 hosted zone (`Z05283552HR935E24242D`) and fully propagated the same day (confirmed `NS_FULLY_SWITCHED` against 8.8.8.8/1.1.1.1/9.9.9.9). All four staging ACM certificates (`api`, `platform`, `cac-wildcard`, `docs`) reached `ISSUED` immediately after. `unitsync.one` also hosts the live marketing site (Vercel) and company email (Zoho + Resend/SES); those Namecheap records were replicated into the Route 53 zone so the cutover is safe. Zoho (inbound mail) SPF lives at the apex and Resend (outbound app mail, via SES) SPF lives at the `send` subdomain, so there is no duplicate-SPF-per-host conflict:
 
-**Intentional deferral:** flip registrar nameservers **after** staging application deployment (step 14+), not before. Infra apply for `postgres`, `cache`, `storage`, `messaging`, and `app-config` can continue; `ingress` and frontends need **ISSUED** certificates and public DNS.
+| Type | Name | Purpose |
+| --- | --- | --- |
+| `A` | `unitsync.one` | Vercel landing page |
+| `MX` | `unitsync.one` | Zoho Mail |
+| `TXT` | `unitsync.one` | Zoho SPF + domain verification |
+| `CNAME` | `www.unitsync.one` | Vercel landing page |
+| `TXT` | `_dmarc.unitsync.one` | DMARC policy |
+| `TXT` | `zmail._domainkey.unitsync.one` | Zoho DKIM key |
+| `MX` | `send.unitsync.one` | Resend/SES bounce feedback |
+| `TXT` | `send.unitsync.one` | Resend SPF (`amazonses.com`) |
+| `TXT` | `resend._domainkey.unitsync.one` | Resend DKIM key |
 
-Route 53 nameservers (set at Namecheap when ready):
+**Pre-AWS staging bridge (temporary, decision):** the current staging environment (`*.stg.unitsync.one`, e.g. `greenvalley.stg.unitsync.one`) runs on a **DigitalOcean droplet**, and `docs.stg.unitsync.one` runs on **Cloudflare Pages**. Both were replicated as-is into Route 53 (`*.stg.unitsync.one` A → the droplet IP, `docs.stg.unitsync.one` CNAME → `unitsync-docs.pages.dev`) purely to avoid an outage during the NS cutover. Decision: the DigitalOcean droplet is being decommissioned in favor of this AWS stack, so these bridge records are intentionally temporary — `ingress` (for `api.stg`), `frontend-cac` (for the `*.stg` wildcard), `frontend-platform` (for `platform.stg`), and `frontend-docs` (for `docs.stg`) will each overwrite their respective record with the real AWS target once applied. No need to preserve the DigitalOcean/Cloudflare Pages records beyond that point.
+
+All four staging ACM certificates are `ISSUED`.
+
+Route 53 nameservers (set at Namecheap):
 
 ```text
 ns-1316.awsdns-36.org
@@ -21,7 +35,7 @@ ns-56.awsdns-07.com
 ns-697.awsdns-23.net
 ```
 
-Post-deployment cutover: (1) copy any still-needed Namecheap records into the shared hosted zone, (2) set custom nameservers at Namecheap, (3) verify with `dig +short NS unitsync.one`, (4) wait for ACM `ISSUED`, (5) publish staging app alias records from `ingress` and frontend outputs. See [aws-staging-decisions.md](../../../docs/design/aws-staging-decisions.md) §2.
+Cutover checklist: (1) ~~copy any still-needed Namecheap records into the shared hosted zone~~ — done, see tables above, (2) ~~set custom nameservers at Namecheap to the 4 values above~~ — done, (3) ~~verify with `dig +short NS unitsync.one` until fully propagated~~ — done, (4) ~~wait for ACM `ISSUED`~~ — done, all four certificates issued, (5) publish staging app alias records from `ingress` and frontend outputs (replacing the temporary bridge records above) — remaining, gated on each stack's apply. See [aws-staging-decisions.md](../../../docs/design/aws-staging-decisions.md) §2.
 
 <!-- BEGIN_STACK_DOCS -->
 ## Depends on

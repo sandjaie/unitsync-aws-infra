@@ -1,0 +1,5 @@
+bucket       = "us-tfstate-stg-ap-south-1-reg-01"
+key          = "bootstrap/tofu.tfstate"
+region       = "ap-south-1"
+encrypt      = true
+use_lockfile = true

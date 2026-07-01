@@ -22,11 +22,27 @@ out under **Core action**.
   an SSM config parameter in staging.
 - Workload stacks only **output** DNS targets; the shared account publishes the
   `*.stg.unitsync.one` wildcard and ACM validation records.
-- **Registrar cutover deferred:** `unitsync.one` still uses Namecheap nameservers
-  during initial staging deployment. Route 53 hosted zone and ACM validation
-  CNAMEs are prepared in the shared account; flip nameservers at Namecheap to the
-  Route 53 delegation set **after** application deployment, then wait for ACM
-  `ISSUED` and publish application alias records. Operational steps:
+- **Registrar cutover:** `unitsync.one` nameservers were switched at Namecheap
+  to Route 53 on 2026-07-01 and finished propagating the same day (confirmed
+  `NS_FULLY_SWITCHED` against 8.8.8.8/1.1.1.1/9.9.9.9). All four staging ACM
+  certificates (`api` in `ap-south-1`; `platform`, `cac-wildcard`, `docs` in
+  `us-east-1`) reached `ISSUED` immediately after. `unitsync.one` also
+  carries the live Vercel landing page, Zoho company email, and Resend
+  (SES-backed) outbound app email, so those Namecheap records (apex
+  `A`/`MX`/`TXT`, `www` `CNAME`, `_dmarc` `TXT`, `zmail._domainkey` `TXT`, and
+  the Resend `send.unitsync.one` `MX`/`TXT` + `resend._domainkey` `TXT`) were
+  replicated into the Route 53 zone to make the cutover safe. Zoho's SPF stays
+  at the apex and Resend's SPF stays on the `send` subdomain, so there is no
+  duplicate-SPF-per-host conflict.
+- **Pre-AWS staging bridge (temporary, decided 2026-07-01):** the current
+  staging environment (`*.stg.unitsync.one`, e.g.
+  `greenvalley.stg.unitsync.one`) runs on a **DigitalOcean droplet**, and
+  `docs.stg.unitsync.one` runs on **Cloudflare Pages**. Both were replicated
+  as-is into Route 53 to avoid an outage during the NS cutover. Decision: the
+  DigitalOcean droplet is being decommissioned in favor of this AWS stack, so
+  these bridge records are intentionally temporary and get overwritten by
+  `ingress`/`frontend-cac`/`frontend-platform`/`frontend-docs` outputs as each
+  is applied — no need to preserve them further. Operational steps:
   `envs/staging/certificates/README.md` (section *Registrar cutover deferred*).
 
 ## 3. SQS + EventBridge are inert for staging
