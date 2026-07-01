@@ -115,6 +115,13 @@ resource "aws_s3_bucket_policy" "cross_account_shared_state_read" {
   # cross-account s3:GetObject fails with AccessDenied even though mock
   # outputs are configured (mocks only cover missing state, not denied
   # access).
+  #
+  # ListBucket is required alongside GetObject: OpenTofu's S3 backend calls
+  # ListBucket on the bucket itself (not just GetObject on the key) even for
+  # plain state reads (https://opentofu.org/docs/language/settings/backends/s3/#s3-bucket-permissions).
+  # Without it, cross-account callers still get AccessDenied unless they opt
+  # into Terragrunt's experimental direct-state-fetch path
+  # (TG_DEPENDENCY_FETCH_OUTPUT_FROM_STATE), which we don't require callers to set.
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
@@ -124,6 +131,18 @@ resource "aws_s3_bucket_policy" "cross_account_shared_state_read" {
         Principal = { AWS = local.state_reader_principal_arns }
         Action    = "s3:GetObject"
         Resource  = "${aws_s3_bucket.state.arn}/shared/*"
+      },
+      {
+        Sid       = "AllowCrossAccountSharedStateList"
+        Effect    = "Allow"
+        Principal = { AWS = local.state_reader_principal_arns }
+        Action    = "s3:ListBucket"
+        Resource  = aws_s3_bucket.state.arn
+        Condition = {
+          StringLike = {
+            "s3:prefix" = ["shared/*"]
+          }
+        }
       }
     ]
   })

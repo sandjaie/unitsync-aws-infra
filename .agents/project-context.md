@@ -97,7 +97,7 @@ Staging/production stacks (e.g. `backend-service`) declare a Terragrunt `depende
 
 The shared bootstrap stack (`bootstrap/shared.tfvars.example`) sets `state_reader_account_ids` to the staging and production account IDs. This adds:
 
-- An S3 bucket policy granting those accounts `s3:GetObject` on `shared/*` keys in `us-tfstate-shared-ap-south-1-reg-01`.
+- An S3 bucket policy granting those accounts `s3:GetObject` on `shared/*` keys in `us-tfstate-shared-ap-south-1-reg-01`, plus `s3:ListBucket` on the bucket itself (condition-scoped to the `shared/*` prefix) — OpenTofu's S3 backend requires `ListBucket` on the bucket ARN in addition to `GetObject` on the key, per [the backend docs](https://opentofu.org/docs/language/settings/backends/s3/#s3-bucket-permissions).
 - A KMS key policy granting those accounts `kms:Decrypt`/`kms:DescribeKey` (via `s3.ap-south-1.amazonaws.com`) since the shared bucket uses a customer-managed key.
 
 Re-run `tofu apply` for the shared bootstrap stack after changing `state_reader_account_ids`. Staging and production bootstrap stacks leave this list empty; nothing outside the shared account currently needs to read their state cross-account.
