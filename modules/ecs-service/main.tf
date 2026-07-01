@@ -184,6 +184,7 @@ data "aws_iam_policy_document" "execution_inline" {
     actions = ["secretsmanager:GetSecretValue"]
     resources = [
       var.runtime_secret_arn,
+      var.database_url_secret_arn,
       var.database_password_secret_arn,
       var.redis_auth_token_secret_arn,
     ]
@@ -249,6 +250,7 @@ data "aws_iam_policy_document" "task_inline" {
     actions = ["secretsmanager:GetSecretValue"]
     resources = [
       var.runtime_secret_arn,
+      var.database_url_secret_arn,
       var.database_password_secret_arn,
       var.redis_auth_token_secret_arn,
     ]
@@ -329,11 +331,7 @@ resource "aws_ecs_task_definition" "backend" {
       secrets = concat([
         {
           name      = "DATABASE_URL"
-          valueFrom = "${var.runtime_secret_arn}:DATABASE_URL::"
-        },
-        {
-          name      = "SESSION_SECRET"
-          valueFrom = "${var.runtime_secret_arn}:SESSION_SECRET::"
+          valueFrom = var.database_url_secret_arn
         },
         {
           name      = "WHATSAPP_APP_SECRET"

@@ -7,19 +7,19 @@ locals {
   # IaC owns only the NAMES of these keys; values are set out of band. The secret
   # itself is a single JSON blob in Secrets Manager keyed by these names.
   #
-  # DATABASE_URL is first-class here (decision G1): the app reads only DATABASE_URL,
-  # composed as postgres://app:<RDS_PASSWORD>@<rds-host>:5432/<db>?sslmode=require by
-  # the controlled deploy step. The discrete PGHOST/PGPORT/PGDATABASE/PG_USER path
-  # has been removed from the config contract. The RDS password source of truth is
-  # the managed master user secret output by the postgres stack.
+  # DATABASE_URL is intentionally NOT a key here (decision G1, §6): it is composed
+  # by IaC from the postgres stack outputs into a dedicated secret and injected
+  # into the ECS task the same way as REDIS_PASSWORD from the cache stack.
   base_runtime_secret_keys = [
     "WHATSAPP_APP_SECRET",
     "WHATSAPP_VERIFY_TOKEN",
     "WHATSAPP_ACCESS_TOKEN",
-    "DATABASE_URL",
     "PLATFORM_TOTP_ENCRYPTION_KEY",
-    "SESSION_SECRET",
   ]
+
+  database_url_secret_name      = "/${var.project_prefix}/${var.env_slug}/backend/database-url"
+  database_url_secret_full_name = "${var.name_prefix}-secrets-manager-backend-database-url-reg-01"
+  compose_database_url          = trimspace(var.database_endpoint) != "" && trimspace(var.database_password_secret_arn) != ""
 
   # Conditional keys — only present when the feature is enabled in staging. All
   # default off (see variables), matching the minimal staging boot set: MSG91
@@ -113,6 +113,51 @@ locals {
   known_config_values = {}
 
   config_placeholder = "managed-out-of-band"
+}
+
+data "aws_secretsmanager_secret_version" "database_password" {
+  count = local.compose_database_url ? 1 : 0
+
+  secret_id = var.database_password_secret_arn
+}
+
+locals {
+  database_password = local.compose_database_url ? jsondecode(data.aws_secretsmanager_secret_version.database_password[0].secret_string).password : null
+  database_url = local.compose_database_url ? format(
+    "postgres://%s:%s@%s:%d/%s?sslmode=require",
+    var.database_username,
+    urlencode(local.database_password),
+    var.database_endpoint,
+    var.database_port,
+    var.database_name,
+  ) : null
+}
+
+# IaC-composed DATABASE_URL (decision G1, §6). Same injection pattern as
+# REDIS_PASSWORD: postgres stack outputs → dedicated secret → ECS task env.
+resource "aws_secretsmanager_secret" "database_url" {
+  count = local.compose_database_url ? 1 : 0
+
+  name        = local.database_url_secret_name
+  description = "UnitSync backend DATABASE_URL (${var.env}), composed from postgres stack outputs."
+
+  recovery_window_in_days = 7
+
+  tags = merge(var.tags, {
+    Name      = local.database_url_secret_full_name
+    FullName  = local.database_url_secret_full_name
+    Stack     = "app-config"
+    Component = "backend-database-url"
+    App       = "backend"
+    DataClass = "restricted"
+  })
+}
+
+resource "aws_secretsmanager_secret_version" "database_url" {
+  count = local.compose_database_url ? 1 : 0
+
+  secret_id     = aws_secretsmanager_secret.database_url[0].id
+  secret_string = local.database_url
 }
 
 # Runtime secret container. Values (the JSON blob keyed by runtime_secret_keys)

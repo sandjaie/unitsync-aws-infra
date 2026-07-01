@@ -99,6 +99,11 @@ variable "base_domain" {
   type        = string
 }
 
+variable "database_url_secret_arn" {
+  description = "ARN of the IaC-composed DATABASE_URL secret from app-config."
+  type        = string
+}
+
 variable "api_public_base_url" {
   description = "Public base URL for the backend API (e.g. https://api.stg.unitsync.one). Derived from env.hcl, same as base_domain — see decisions §7 Tier 2."
   type        = string

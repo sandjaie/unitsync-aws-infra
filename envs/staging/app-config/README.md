@@ -7,7 +7,7 @@ Populate secret and parameter values outside this stack after apply (application
 <!-- BEGIN_STACK_DOCS -->
 ## Depends on
 
-None.
+- `staging/postgres` — `database_endpoint`, `database_password_secret_arn`
 
 ## Downstream
 
@@ -19,6 +19,8 @@ None.
 | --- | --- |
 | `config_parameter_names` | SSM Parameter Store names for non-secret backend runtime configuration. |
 | `config_parameter_prefix` | SSM Parameter Store prefix for non-secret backend runtime configuration. |
+| `database_url_secret_arn` | ARN of the IaC-composed DATABASE_URL secret. |
+| `database_url_secret_name` | Secrets Manager name for the IaC-composed DATABASE_URL secret. |
 | `non_rotating_secret_keys` | Secret keys that must not be rotated without an application migration. |
 | `parameter_prefix` | Deprecated alias for config_parameter_prefix. |
 | `runtime_secret_arn` | ARN of the backend runtime Secrets Manager secret. |

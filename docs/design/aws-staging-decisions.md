@@ -65,8 +65,16 @@ Always-on runtime secret keys (the minimal staging boot set):
 
 - `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_ACCESS_TOKEN`
 - `PLATFORM_TOTP_ENCRYPTION_KEY` (non-rotating — see below)
-- `SESSION_SECRET` (always present)
-- `DATABASE_URL` (see §6)
+
+`SESSION_SECRET` is intentionally **not** a runtime key (core-confirmed 2026-07-01):
+with boot-required `WHATSAPP_APP_SECRET`, the app never reads a separate
+`SESSION_SECRET` in deployed envs — omit it from the runtime blob and ECS
+task mapping.
+
+`DATABASE_URL` is intentionally **not** a key in this blob (decision G1, §6). IaC
+composes it from postgres stack outputs into a dedicated secret
+(`/us/<slug>/backend/database-url`) and the ECS task reads it the same way as
+`REDIS_PASSWORD` from the cache stack.
 
 Non-rotating keys (rotating breaks decryption of existing data):
 
@@ -102,10 +110,12 @@ runtime blob.
 Secrets Manager SDK at boot). The ECS task definition maps every always-on runtime
 secret key into the container environment:
 
-- From `/us/<slug>/backend/runtime` JSON: `DATABASE_URL`, `SESSION_SECRET`,
-  `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_ACCESS_TOKEN`,
+- From `/us/<slug>/backend/runtime` JSON: `WHATSAPP_APP_SECRET`,
+  `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_ACCESS_TOKEN`,
   `PLATFORM_TOTP_ENCRYPTION_KEY` (`WHATSAPP_APP_SECRET` and
   `WHATSAPP_VERIFY_TOKEN` are hard-required at boot).
+- From `/us/<slug>/backend/database-url`: `DATABASE_URL` (IaC-composed from
+  postgres stack outputs — see §6).
 - From `/us/<slug>/cache/valkey/auth-token`: `REDIS_PASSWORD` (see below).
 
 Conditional runtime keys (SMS, Sentry, etc.) are provisioned in the secret blob
@@ -123,31 +133,31 @@ The app reads **only** `DATABASE_URL`. There is no discrete
 `PGHOST`/`PGPASSWORD`/`PGDATABASE` runtime path. The previous discrete `PG*`
 SSM/secret keys are removed from the runtime contract.
 
-### Recommended mechanism (infra recommendation to core)
+### Mechanism (IaC-composed, no manual step)
 
-**Ship `DATABASE_URL` as a first-class key in the runtime Secrets Manager
-secret**, composed once by the controlled deploy/provisioning step:
+**`modules/secrets` composes `DATABASE_URL` automatically** from the postgres
+stack outputs wired into `app-config`:
 
 ```
-postgres://app:<RDS_PASSWORD>@<rds-host>:5432/<db>?sslmode=require
+postgres://app:<RDS_PASSWORD>@<rds-host>:5432/unitsync?sslmode=require
 ```
 
-- IaC creates the `DATABASE_URL` key name in the runtime secret; the **value** is
-  written by the deploy step, which reads the RDS endpoint and the RDS managed
-  master user secret from the `postgres` stack outputs.
-- RDS forces TLS, so `sslmode=require` is mandatory in the URL.
-- The ECS task definition maps the `DATABASE_URL` secret key straight into the
-  container environment. **No discrete `PG_*` env vars, no entrypoint assembly,
-  no app image change.**
+- Password is read from the RDS managed master user secret
+  (`database_password_secret_arn` output).
+- Host/port/db/user come from postgres outputs and module defaults (`unitsync`,
+  `app`, `5432`).
+- The composed URL is stored in a **dedicated** Secrets Manager secret
+  `/us/<slug>/backend/database-url` (not the runtime JSON blob).
+- The ECS task definition injects `DATABASE_URL` from that secret ARN — the
+  same pattern as `REDIS_PASSWORD` from the cache auth-token secret.
+- Re-applying `app-config` after an RDS password rotation updates the URL.
 
-Why this over the alternatives:
+Why not in the runtime JSON blob: mixing IaC-managed values with operator-owned
+keys in one JSON object requires fragile `ignore_changes` handling. A dedicated
+secret keeps postgres-derived credentials fully automated.
 
-- *Compose in the task entrypoint* (ship password + host/db in SSM, build
-  the URL at container boot): works, but adds entrypoint shell logic and a custom
-  image concern, and spreads the contract across SSM + Secrets Manager. Rejected
-  as the default.
-- *Keep discrete `PG_*` vars too*: contradicts the app contract (app reads only
-  `DATABASE_URL`) and doubles the surface. Rejected.
+Why not discrete `PG_*` env vars: contradicts the app contract (app reads only
+`DATABASE_URL`). Rejected.
 
 ### Core confirmation (resolved)
 
@@ -294,10 +304,10 @@ Intentionally **not** created (must-not-be-set / unread by code,
 - **Always-on**: `desired_count >= 1`, no scale-to-zero. The in-process
   cron/workers (expiries, SLAs, nudges) die at zero.
 - Health check: `GET /healthz` on container port **3000**.
-- Container secrets (`process.env`, no SDK): `DATABASE_URL`, `SESSION_SECRET`,
-  `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_ACCESS_TOKEN`,
-  `PLATFORM_TOTP_ENCRYPTION_KEY` (runtime JSON keys), and `REDIS_PASSWORD`
-  (cache auth-token secret).
+- Container secrets (`process.env`, no SDK): `DATABASE_URL` (database-url
+  secret), `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`,
+  `WHATSAPP_ACCESS_TOKEN`, `PLATFORM_TOTP_ENCRYPTION_KEY` (runtime JSON keys),
+  and `REDIS_PASSWORD` (cache auth-token secret). No `SESSION_SECRET` — see §5.
 - Task role (least privilege, no static AWS keys):
   - S3 read/write on the three staging buckets.
   - `secretsmanager:GetSecretValue` on `/us/<slug>/backend/runtime/*`.

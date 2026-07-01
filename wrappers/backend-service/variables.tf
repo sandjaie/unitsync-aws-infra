@@ -77,6 +77,10 @@ variable "runtime_secret_arn" {
   description = "Concrete Secrets Manager secret ARN for backend runtime secrets."
   type        = string
 }
+variable "database_url_secret_arn" {
+  description = "ARN of the IaC-composed DATABASE_URL secret from app-config."
+  type        = string
+}
 variable "config_parameter_prefix" {
   description = "SSM Parameter Store prefix for non-secret backend runtime configuration."
   type        = string

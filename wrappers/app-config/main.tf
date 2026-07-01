@@ -9,9 +9,14 @@ module "secrets" {
   name_prefix    = var.name_prefix
   tags           = var.tags
 
-  base_domain           = var.base_domain
-  api_public_base_url   = var.api_public_base_url
-  platform_admin_origin = var.platform_admin_origin
+  base_domain                  = var.base_domain
+  api_public_base_url          = var.api_public_base_url
+  platform_admin_origin        = var.platform_admin_origin
+  database_endpoint            = var.database_endpoint
+  database_password_secret_arn = var.database_password_secret_arn
+  database_port                = var.database_port
+  database_name                = var.database_name
+  database_username            = var.database_username
 
   enable_sms                   = var.enable_sms
   enable_sentry                = var.enable_sentry

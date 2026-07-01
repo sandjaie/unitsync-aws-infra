@@ -11,7 +11,7 @@ Run the Flyway migration task after this stack is applied and before gating the 
 
 ## Downstream
 
-`backend-service`.
+`app-config`, `backend-service`.
 
 ## Outputs
 

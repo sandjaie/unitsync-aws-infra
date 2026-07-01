@@ -30,18 +30,50 @@ variable "tags" {
 }
 
 variable "base_domain" {
-  description = "Base domain for this environment (e.g. stg.unitsync.one). Seeds the BASE_DOMAIN config parameter."
+  description = "Base domain for this environment (e.g. stg.unitsync.one)."
   type        = string
+}
+
+variable "database_endpoint" {
+  description = "Postgres endpoint from the postgres stack."
+  type        = string
+  default     = ""
+}
+
+variable "database_password_secret_arn" {
+  description = "RDS managed master user password secret ARN from the postgres stack."
+  type        = string
+  default     = ""
+}
+
+variable "database_port" {
+  description = "Postgres port."
+  type        = number
+  default     = 5432
+}
+
+variable "database_name" {
+  description = "Postgres database name."
+  type        = string
+  default     = "unitsync"
+}
+
+variable "database_username" {
+  description = "Postgres application user."
+  type        = string
+  default     = "app"
 }
 
 variable "api_public_base_url" {
-  description = "Public base URL for the backend API (e.g. https://api.stg.unitsync.one). Seeds the API_PUBLIC_BASE_URL config parameter."
+  description = "Deprecated: URLs are Tier 2 generated env in backend-service."
   type        = string
+  default     = ""
 }
 
 variable "platform_admin_origin" {
-  description = "Origin of the platform admin SPA (e.g. https://platform.stg.unitsync.one). Seeds the PLATFORM_ADMIN_ORIGIN config parameter."
+  description = "Deprecated: URLs are Tier 2 generated env in backend-service."
   type        = string
+  default     = ""
 }
 
 variable "enable_sms" {

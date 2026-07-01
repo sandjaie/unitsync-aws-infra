@@ -12,7 +12,7 @@ Image tags come from `env.hcl`: `backend_image_tag`, `flyway_image_tag`.
 ## Depends on
 
 - `shared/registry` — `migrate_repository_url`, `repository_url`
-- `staging/app-config` — `config_parameter_names`, `config_parameter_prefix`, `runtime_secret_arn`, `runtime_secret_name`
+- `staging/app-config` — `config_parameter_names`, `config_parameter_prefix`, `database_url_secret_arn`, `runtime_secret_arn`, `runtime_secret_name`
 - `staging/cache` — `redis_auth_token_secret_arn`, `redis_endpoint`
 - `staging/ingress` — `target_group_arn`
 - `staging/messaging` — `queue_arn`, `queue_url`

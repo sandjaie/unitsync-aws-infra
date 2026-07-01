@@ -20,6 +20,7 @@ module "ecs_service" {
   queue_arn                    = var.queue_arn
   runtime_secret_name          = var.runtime_secret_name
   runtime_secret_arn           = var.runtime_secret_arn
+  database_url_secret_arn      = var.database_url_secret_arn
   config_parameter_prefix      = var.config_parameter_prefix
   config_parameter_names       = var.config_parameter_names
   base_domain                  = var.base_domain

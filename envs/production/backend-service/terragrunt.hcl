@@ -41,6 +41,7 @@ dependency "app_config" {
   mock_outputs = {
     runtime_secret_name     = "/us/prod/backend/runtime"
     runtime_secret_arn      = "arn:aws:secretsmanager:ap-south-1:982503294631:secret:/us/prod/backend/runtime-AbCdEf"
+    database_url_secret_arn = "arn:aws:secretsmanager:ap-south-1:982503294631:secret:/us/prod/backend/database-url-AbCdEf"
     config_parameter_prefix = "/us/prod/backend/config"
     config_parameter_names = {
       WHATSAPP_PHONE_NUMBER_ID     = "/us/prod/backend/config/WHATSAPP_PHONE_NUMBER_ID"
@@ -103,6 +104,7 @@ inputs = merge(local.env_config.locals.common_inputs, {
   queue_arn                    = dependency.messaging.outputs.queue_arn
   runtime_secret_name          = dependency.app_config.outputs.runtime_secret_name
   runtime_secret_arn           = dependency.app_config.outputs.runtime_secret_arn
+  database_url_secret_arn      = dependency.app_config.outputs.database_url_secret_arn
   config_parameter_prefix      = dependency.app_config.outputs.config_parameter_prefix
   config_parameter_names       = dependency.app_config.outputs.config_parameter_names
   base_domain                  = local.env_config.locals.domain_name
