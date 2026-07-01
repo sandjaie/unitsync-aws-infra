@@ -9,6 +9,11 @@ locals {
   }[var.env_slug]
 
   kms_key_full_name = "${local.name_prefix}-kms-key-tfstate-reg-01"
+
+  # Populated only in the shared account so staging/production Terragrunt
+  # dependency blocks (e.g. envs/*/backend-service -> envs/shared/registry)
+  # can read shared/* state objects directly from this bucket.
+  state_reader_principal_arns = [for id in var.state_reader_account_ids : "arn:aws:iam::${id}:root"]
 }
 
 resource "aws_s3_bucket" "state" {
@@ -33,6 +38,35 @@ resource "aws_kms_key" "state" {
   description             = "KMS key for UnitSync OpenTofu state (${var.env_slug})"
   deletion_window_in_days = 30
   enable_key_rotation     = true
+
+  # Cross-account readers need kms:Decrypt on top of the S3 bucket policy
+  # below because SSE-KMS objects are gated by the key policy, not just S3.
+  # Falls back to the AWS-managed default policy when no readers are
+  # configured, matching prior behavior.
+  policy = length(local.state_reader_principal_arns) > 0 ? jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid       = "EnableIamUserPermissions"
+        Effect    = "Allow"
+        Principal = { AWS = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:root" }
+        Action    = "kms:*"
+        Resource  = "*"
+      },
+      {
+        Sid       = "AllowCrossAccountSharedStateDecrypt"
+        Effect    = "Allow"
+        Principal = { AWS = local.state_reader_principal_arns }
+        Action    = ["kms:Decrypt", "kms:DescribeKey"]
+        Resource  = "*"
+        Condition = {
+          StringEquals = {
+            "kms:ViaService" = "s3.${var.aws_region}.amazonaws.com"
+          }
+        }
+      }
+    ]
+  }) : null
 
   tags = {
     Component = "kms"
@@ -67,6 +101,32 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "state" {
       sse_algorithm     = var.enable_state_kms ? "aws:kms" : "AES256"
     }
   }
+}
+
+resource "aws_s3_bucket_policy" "cross_account_shared_state_read" {
+  count = length(local.state_reader_principal_arns) > 0 ? 1 : 0
+
+  bucket = aws_s3_bucket.state.id
+
+  # Scoped to the shared/* key prefix only: today that's envs/shared/registry,
+  # so staging/production backend-service stacks can resolve the "registry"
+  # Terragrunt dependency. Terragrunt's dependency-output fetch uses whatever
+  # AWS credentials are active in the calling account, so without this grant
+  # cross-account s3:GetObject fails with AccessDenied even though mock
+  # outputs are configured (mocks only cover missing state, not denied
+  # access).
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid       = "AllowCrossAccountSharedStateRead"
+        Effect    = "Allow"
+        Principal = { AWS = local.state_reader_principal_arns }
+        Action    = "s3:GetObject"
+        Resource  = "${aws_s3_bucket.state.arn}/shared/*"
+      }
+    ]
+  })
 }
 
 resource "aws_s3_bucket_public_access_block" "state" {

@@ -987,7 +987,7 @@ AWS_PROFILE=unitsync-staging-admin terragrunt apply</pre>
                 <input type="checkbox" id="shared-acm-dns-validation" data-track>
                 <div>
                   <label for="shared-acm-dns-validation">Publish ACM DNS validation records in shared DNS</label>
-                  <div class="details">Switch target account to <code>unitsync-shared</code>. Add the CNAME validation records emitted by the staging certificates stack, then wait until every certificate is <code>ISSUED</code>.</div>
+                  <div class="details">Switch target account to <code>unitsync-shared</code>. Add the CNAME validation records emitted by the staging certificates stack, then wait until every certificate is <code>ISSUED</code>. Note: <code>unitsync.one</code> nameservers are still at Namecheap, so certificates cannot reach <code>ISSUED</code> until the registrar NS cutover happens. See <code>envs/staging/certificates/README.md</code> (section <em>Registrar cutover deferred</em>) for the replicated-records + cutover checklist.</div>
                   <pre># Target account for this sub-step:
 AWS_PROFILE=unitsync-shared-admin
 

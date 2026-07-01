@@ -1,2 +1,6 @@
 env_slug          = "shared"
 state_bucket_name = "us-tfstate-shared-ap-south-1-reg-01"
+state_reader_account_ids = [
+  "928747699841", # staging
+  "982503294631", # production
+]

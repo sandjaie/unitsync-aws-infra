@@ -10,6 +10,7 @@ Track one-time bootstrap progress here. Check an item only after `tofu plan` was
   - Planned and applied with `shared.tfvars.example`
   - State bucket: `us-tfstate-shared-ap-south-1-reg-01`
   - Encryption: customer-managed KMS (`enable_state_kms = true` by default)
+  - [ ] Re-apply after adding `state_reader_account_ids` (staging + production) so those accounts can read `shared/registry` state for the Terragrunt `dependency "registry"` block used by `backend-service` — see "Cross-account state read" below.
 - [ ] **Staging** (`928747699841`, `unitsync-staging-admin`)
   - `tofu plan -var-file=staging.tfvars.example`
   - `tofu apply -var-file=staging.tfvars.example`
@@ -64,6 +65,17 @@ tofu apply -var-file=shared.tfvars.example
 ```
 
 The committed `*.tfvars.example` files contain only non-secret account bootstrap values. Keep real `*.tfvars` files local if you create overrides.
+
+## Cross-account state read
+
+Staging/production Terragrunt stacks (e.g. `backend-service`) declare a `dependency "registry"` block pointing at `envs/shared/registry`. Resolving that dependency reads `shared/registry/tofu.tfstate` directly from the shared bucket using whichever AWS credentials are active in the calling account — mock outputs only cover an unapplied/missing state, not an `AccessDenied` error.
+
+`state_reader_account_ids` (set in `shared.tfvars.example` to the staging and production account IDs) makes the shared bootstrap stack create:
+
+- An S3 bucket policy granting those accounts `s3:GetObject` on `shared/*` keys.
+- A KMS key policy granting those accounts `kms:Decrypt` / `kms:DescribeKey`, gated to `kms:ViaService = s3.ap-south-1.amazonaws.com`.
+
+Leave `state_reader_account_ids` unset (default `[]`) on the staging and production bootstrap stacks; nothing outside the shared account currently needs to read their state cross-account.
 
 After the bucket exists, add a backend block for this bootstrap stack and migrate its state:
 

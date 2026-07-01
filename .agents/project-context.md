@@ -90,3 +90,14 @@ The shared registry stack accepts `pull_account_ids` through `envs/shared/env.hc
 After AWS account IDs exist, fill `ecr_pull_account_ids` with staging and production account IDs so the ECR repository policy can allow cross-account ECS pulls.
 
 Environment rollout is controlled by the ECS task definition image tag or digest, not by separate ECR repositories.
+
+## Shared Terragrunt State Read Contract
+
+Staging/production stacks (e.g. `backend-service`) declare a Terragrunt `dependency "registry"` on `envs/shared/registry`. Resolving that dependency reads `shared/registry/tofu.tfstate` from the shared account's state bucket using whatever AWS credentials are active for the current run (mock outputs only cover a missing/unapplied state, not an access-denied error).
+
+The shared bootstrap stack (`bootstrap/shared.tfvars.example`) sets `state_reader_account_ids` to the staging and production account IDs. This adds:
+
+- An S3 bucket policy granting those accounts `s3:GetObject` on `shared/*` keys in `us-tfstate-shared-ap-south-1-reg-01`.
+- A KMS key policy granting those accounts `kms:Decrypt`/`kms:DescribeKey` (via `s3.ap-south-1.amazonaws.com`) since the shared bucket uses a customer-managed key.
+
+Re-run `tofu apply` for the shared bootstrap stack after changing `state_reader_account_ids`. Staging and production bootstrap stacks leave this list empty; nothing outside the shared account currently needs to read their state cross-account.

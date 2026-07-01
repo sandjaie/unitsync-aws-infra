@@ -99,7 +99,7 @@ dump_stack_json() {
 
   if ! out="$(
     cd "${repo_root}/${stack}"
-    AWS_PROFILE="${profile}" terragrunt output -json 2>&1
+    AWS_PROFILE="${profile}" terragrunt output -json
   )"; then
     jq -n \
       --arg stack "${stack}" \

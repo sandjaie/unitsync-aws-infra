@@ -8,7 +8,18 @@ DNS validation records must be published in the **shared-account** Route 53 host
 
 ### Registrar cutover deferred (Namecheap → Route 53)
 
-**Status (2026-06-30):** `unitsync.one` nameservers still point at **Namecheap** (`dns1.registrar-servers.com`, `dns2.registrar-servers.com`). The shared-account Route 53 hosted zone (`unitsync.one`, `Z05283552HR935E24242D`) exists, and ACM validation CNAMEs for this stack are already published in that zone. ACM certificates remain `PENDING_VALIDATION` until public DNS delegates to Route 53.
+**Status (2026-07-01):** `unitsync.one` nameservers still point at **Namecheap** (`dns1.registrar-servers.com`, `dns2.registrar-servers.com`). The shared-account Route 53 hosted zone (`unitsync.one`, `Z05283552HR935E24242D`) exists, and ACM validation CNAMEs for this stack are already published in that zone. `unitsync.one` also hosts the live marketing site (Vercel) and company email (Zoho); its Namecheap records were replicated into the Route 53 zone so the NS cutover is safe:
+
+| Type | Name | Purpose |
+| --- | --- | --- |
+| `A` | `unitsync.one` | Vercel landing page |
+| `MX` | `unitsync.one` | Zoho Mail |
+| `TXT` | `unitsync.one` | Zoho SPF + domain verification |
+| `CNAME` | `www.unitsync.one` | Vercel landing page |
+| `TXT` | `_dmarc.unitsync.one` | DMARC policy |
+| `TXT` | `zmail._domainkey.unitsync.one` | Zoho DKIM key |
+
+ACM certificates remain `PENDING_VALIDATION` until public DNS actually delegates to Route 53 — replicating the records above does not change resolution by itself; the registrar NS flip is still required and is the only remaining manual step.
 
 **Intentional deferral:** flip registrar nameservers **after** staging application deployment (step 14+), not before. Infra apply for `postgres`, `cache`, `storage`, `messaging`, and `app-config` can continue; `ingress` and frontends need **ISSUED** certificates and public DNS.
 
@@ -21,7 +32,7 @@ ns-56.awsdns-07.com
 ns-697.awsdns-23.net
 ```
 
-Post-deployment cutover: (1) copy any still-needed Namecheap records into the shared hosted zone, (2) set custom nameservers at Namecheap, (3) verify with `dig +short NS unitsync.one`, (4) wait for ACM `ISSUED`, (5) publish staging app alias records from `ingress` and frontend outputs. See [aws-staging-decisions.md](../../../docs/design/aws-staging-decisions.md) §2.
+Cutover checklist: (1) ~~copy any still-needed Namecheap records into the shared hosted zone~~ — done, see table above, (2) set custom nameservers at Namecheap to the 4 values above, (3) verify with `dig +short NS unitsync.one`, (4) wait for ACM `ISSUED`, (5) publish staging app alias records from `ingress` and frontend outputs. See [aws-staging-decisions.md](../../../docs/design/aws-staging-decisions.md) §2.
 
 <!-- BEGIN_STACK_DOCS -->
 ## Depends on
