@@ -1,0 +1,59 @@
+{
+  "environments": {
+    "staging": {
+      "slug": "stg",
+      "stacks": {
+        "network": {
+          "summary": "VPC, subnets, route tables, NAT (disabled in staging), and security groups for ALB, ECS backend, RDS, and Valkey.",
+          "notes": "Staging places Fargate tasks in **public** app subnets with `assign_public_ip = true` to avoid NAT Gateway cost. Backend inbound is ALB-only via security groups.\n",
+          "depends_on_none": "first workload stack after shared bootstrap and registry"
+        },
+        "certificates": {
+          "summary": "ACM certificates for the API ALB (`ap-south-1`) and CloudFront frontends (`us-east-1`).",
+          "notes": "Domains from `env.hcl`: `api.stg.unitsync.one`, `*.stg.unitsync.one`, `platform.stg.unitsync.one`, `docs.stg.unitsync.one`.\n\nDNS validation records must be published in the **shared-account** Route 53 hosted zone using `certificate_validation_options` after apply.\n\n### Registrar cutover deferred (Namecheap → Route 53)\n\n**Status (2026-06-30):** `unitsync.one` nameservers still point at **Namecheap** (`dns1.registrar-servers.com`, `dns2.registrar-servers.com`). The shared-account Route 53 hosted zone (`unitsync.one`, `Z05283552HR935E24242D`) exists, and ACM validation CNAMEs for this stack are already published in that zone. ACM certificates remain `PENDING_VALIDATION` until public DNS delegates to Route 53.\n\n**Intentional deferral:** flip registrar nameservers **after** staging application deployment (step 14+), not before. Infra apply for `postgres`, `cache`, `storage`, `messaging`, and `app-config` can continue; `ingress` and frontends need **ISSUED** certificates and public DNS.\n\nRoute 53 nameservers (set at Namecheap when ready):\n\n```text\nns-1316.awsdns-36.org\nns-2024.awsdns-61.co.uk\nns-56.awsdns-07.com\nns-697.awsdns-23.net\n```\n\nPost-deployment cutover: (1) copy any still-needed Namecheap records into the shared hosted zone, (2) set custom nameservers at Namecheap, (3) verify with `dig +short NS unitsync.one`, (4) wait for ACM `ISSUED`, (5) publish staging app alias records from `ingress` and frontend outputs. See [aws-staging-decisions.md](../../../docs/design/aws-staging-decisions.md) §2.\n"
+        },
+        "postgres": {
+          "summary": "RDS PostgreSQL for the backend application.",
+          "notes": "Run the Flyway migration task after this stack is applied and before gating the backend rollout. See [aws-staging-decisions.md](../../../docs/design/aws-staging-decisions.md) (G5).\n"
+        },
+        "cache": {
+          "summary": "ElastiCache Valkey (Redis-compatible) for backend session and cache use."
+        },
+        "storage": {
+          "summary": "S3 buckets for media, bulk uploads, and generated reports."
+        },
+        "messaging": {
+          "summary": "SQS queue (and DLQ) for WhatsApp outbound messages."
+        },
+        "app-config": {
+          "summary": "Secrets Manager runtime secret and SSM Parameter Store names for non-secret backend configuration.",
+          "notes": "Populate secret and parameter values outside this stack after apply (application bootstrap).\n"
+        },
+        "ingress": {
+          "summary": "Application Load Balancer and backend target group for `api.stg.unitsync.one`.",
+          "notes": "ALB DNS name and zone ID are consumed by the future shared-account Route 53 stack (manual DNS step until then).\n"
+        },
+        "backend-service": {
+          "summary": "ECS Fargate cluster, service, and task IAM for the backend API. Includes the Flyway migration task definition.",
+          "notes": "Run the one-shot Flyway migration ECS task (`*-ecs-task-flyway-migrate-*`) against RDS and confirm success before rolling out the service. See [aws-staging-decisions.md](../../../docs/design/aws-staging-decisions.md) (G5).\n\nImage tags come from `env.hcl`: `backend_image_tag`, `flyway_image_tag`.\n"
+        },
+        "frontend-cac": {
+          "summary": "S3 origin and CloudFront distribution for multi-tenant CAC SPAs (`*.stg.unitsync.one`).",
+          "notes": "Shared-account Route 53 stack consumes `dns_target` when implemented. Until then, publish DNS manually from outputs.\n"
+        },
+        "frontend-platform": {
+          "summary": "S3 origin and CloudFront distribution for the platform admin portal (`platform.stg.unitsync.one`).",
+          "notes": "Shared-account Route 53 stack consumes `dns_target` when implemented. Until then, publish DNS manually from outputs.\n"
+        },
+        "frontend-docs": {
+          "summary": "S3 origin and CloudFront distribution for the docs site (`docs.stg.unitsync.one`).",
+          "notes": "Shared-account Route 53 stack consumes `dns_target` when implemented. Until then, publish DNS manually from outputs.\n"
+        },
+        "observability": {
+          "summary": "CloudWatch alarms, SNS alerts topic, and EventBridge/Lambda placeholders for infrastructure monitoring.",
+          "notes": "Subscribe operators to `alerts_topic_arn` after apply.\n"
+        }
+      }
+    }
+  }
+}

@@ -35,3 +35,17 @@ repos:
         language: system
         pass_filenames: false
         files: \.(tf|tofu|hcl)$
+
+      - id: generate-env-stack-readmes
+        name: Generate env stack README docs
+        entry: python3 scripts/generate-env-stack-readmes.py --env staging
+        language: system
+        pass_filenames: false
+        files: ^(envs/staging/.*\.hcl|wrappers/.*/outputs\.tf|scripts/env-stack-metadata\.json|scripts/generate-env-stack-readmes\.py)$
+
+      - id: terraform-docs-modules
+        name: terraform-docs modules
+        entry: bash scripts/terraform-docs-modules.sh
+        language: system
+        pass_filenames: false
+        files: ^modules/.*\.(tf|tofu)$

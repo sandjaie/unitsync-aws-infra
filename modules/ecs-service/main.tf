@@ -40,39 +40,28 @@ locals {
 
   # Codex PR#3 (P1, valid): SSM/IAM grants do not inject env vars — the task
   # definition must declare them. Fixed in 30db989.
+  # Infra-derived and boot-critical values only. App defaults (LOG_LEVEL, PORT,
+  # EMAIL_*, SMS_*, timeouts, SENTRY_*, storage modes) and must-not-be-set
+  # dev-route flags are intentionally omitted — core-confirmed the app defaults
+  # are correct and absent = off for §14.8 flags.
   generated_environment = {
-    NODE_ENV                        = "production"
-    UNITSYNC_ENV                    = var.env
-    PORT                            = tostring(var.container_port)
-    LOG_LEVEL                       = "info"
-    BASE_DOMAIN                     = var.base_domain
-    MULTI_SOCIETY_HOSTING           = "true"
-    DNS_PROVISIONING_ENABLED        = "false"
-    AWS_REGION                      = var.aws_region
-    WHATSAPP_TOKEN_CHECK_TIMEOUT_MS = "10000"
-    REDIS_HOST                      = var.redis_endpoint
-    REDIS_PORT                      = "6379"
-    REDIS_TLS                       = "true"
-    REDIS_CA_CERT_PATH              = ""
-    MEDIA_BUCKET                    = var.media_bucket_name
-    MEDIA_STORAGE_MODE              = "s3"
-    BULK_UPLOAD_STORAGE_MODE        = "s3"
-    BULK_UPLOAD_UPLOADS_BUCKET      = var.uploads_bucket_name
-    BULK_UPLOAD_REPORTS_BUCKET      = var.reports_bucket_name
-    BULK_UPLOAD_WORKER_INTERVAL_MS  = "2000"
-    BULK_UPLOAD_STALE_JOB_MINUTES   = "5"
-    EMAIL_DELIVERY_MODE             = "whatsapp_only"
-    EMAIL_PROVIDER                  = "disabled"
-    EMAIL_FROM_ADDRESS              = ""
-    EMAIL_TIMEOUT_MS                = "10000"
-    EMAIL_DRY_RUN                   = "false"
-    SMS_FALLBACK_ENABLED            = "false"
-    SMS_PROVIDER_TIMEOUT_MS         = "10000"
-    SENTRY_ENVIRONMENT              = var.env
-    SENTRY_TRACES_SAMPLE_RATE       = "0"
-    ENABLE_API_DOCS                 = ""
-    ENABLE_DEV_ROUTES               = ""
-    DEV_ROUTES_ALLOWED_IPS          = ""
+    NODE_ENV                 = "production"
+    UNITSYNC_ENV             = var.env
+    BASE_DOMAIN              = var.base_domain
+    MULTI_SOCIETY_HOSTING    = "true"
+    DNS_PROVISIONING_ENABLED = "false"
+    AWS_REGION               = var.aws_region
+    REDIS_HOST               = var.redis_endpoint
+    REDIS_PORT               = "6379"
+    REDIS_TLS                = "true"
+    REDIS_CA_CERT_PATH       = ""
+    # Empty = unverified TLS to RDS (sslmode=require encrypts but does not
+    # verify the server cert in node-postgres). Core-confirmed acceptable for
+    # staging; set to the mounted RDS global CA bundle path before prod.
+    PG_CA_CERT_PATH            = ""
+    MEDIA_BUCKET               = var.media_bucket_name
+    BULK_UPLOAD_UPLOADS_BUCKET = var.uploads_bucket_name
+    BULK_UPLOAD_REPORTS_BUCKET = var.reports_bucket_name
   }
 
   ssm_config_secret_entries = [

@@ -1,0 +1,10 @@
+formatter: "markdown table"
+
+settings:
+  anchor: true
+  hide-empty: true
+
+sections:
+  show:
+    - inputs
+    - outputs

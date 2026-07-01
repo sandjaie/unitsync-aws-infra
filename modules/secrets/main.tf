@@ -18,14 +18,24 @@ locals {
     "WHATSAPP_ACCESS_TOKEN",
     "DATABASE_URL",
     "PLATFORM_TOTP_ENCRYPTION_KEY",
-    "MSG91_AUTH_KEY",
-    "SENTRY_BACKEND_DSN",
     "SESSION_SECRET",
   ]
 
-  # Conditional keys — only present when the provider is enabled in staging. All
-  # default off (see variables). Expo is the most likely to flip on first
-  # (unitsync-guard-android runs in staging mode).
+  # Conditional keys — only present when the feature is enabled in staging. All
+  # default off (see variables), matching the minimal staging boot set: MSG91
+  # (SMS fallback) and Sentry are off until that feature is turned on. Expo is
+  # the most likely to flip on first (unitsync-guard-android runs in staging
+  # mode).
+  #
+  # REDIS_PASSWORD is intentionally NOT a key here: ElastiCache AUTH is always
+  # enabled (modules/redis sets auth_token unconditionally), and the value is
+  # injected straight into the ECS task from the cache stack's own auth-token
+  # secret (modules/ecs-service, redis_auth_token_secret_arn) — it is not part
+  # of this runtime secret blob.
+  sms_secret_keys                   = var.enable_sms ? ["MSG91_AUTH_KEY"] : []
+  sentry_secret_keys                = var.enable_sentry ? ["SENTRY_BACKEND_DSN"] : []
+  whatsapp_registration_secret_keys = var.enable_whatsapp_registration ? ["WHATSAPP_REGISTRATION_PIN"] : []
+
   voice_ivr_secret_keys = var.enable_voice_ivr ? [
     "VOICE_IVR_AUTH_TOKEN",
     "VOICE_IVR_WEBHOOK_SECRET",
@@ -40,6 +50,9 @@ locals {
 
   runtime_secret_keys = concat(
     local.base_runtime_secret_keys,
+    local.sms_secret_keys,
+    local.sentry_secret_keys,
+    local.whatsapp_registration_secret_keys,
     local.voice_ivr_secret_keys,
     local.expo_secret_keys,
     local.email_provider_secret_keys,
@@ -50,49 +63,54 @@ locals {
   ]
 
   # Non-secret config parameters (SSM). Names owned by IaC; see decisions §7.
-  # Removed vs the previous contract: PGHOST/PGPORT/PGDATABASE/PG_USER/PG_CA_CERT_PATH
-  # (discrete PG path gone — app reads DATABASE_URL only) and S3_ENDPOINT (must never
-  # be set; the AWS SDK derives the regional S3 endpoint, and a custom endpoint
-  # breaks SigV4 presigning against real S3).
+  # Scope is the minimal "set-these" staging set: only vars with no safe app
+  # default (or that are staging-specific) plus infra-derived endpoints/buckets.
+  #
+  # Intentionally NOT created here (app defaults are correct, so leave unset):
+  #   LOG_LEVEL, PORT, WHATSAPP_TOKEN_CHECK_TIMEOUT_MS, EMAIL_* , SMS_* ,
+  #   MSG91_DLT_TEMPLATE_ID, MSG91_SENDER_ID, BULK_UPLOAD_WORKER_INTERVAL_MS,
+  #   BULK_UPLOAD_STALE_JOB_MINUTES, SENTRY_ENVIRONMENT, SENTRY_TRACES_SAMPLE_RATE,
+  #   PLATFORM_LEAD_OPERATOR_IDS.
+  # Intentionally NOT created (must-not-be-set / unread by code):
+  #   ENABLE_API_DOCS, ENABLE_DEV_ROUTES, DEV_ROUTES_ALLOWED_IPS (core §14.8 —
+  #   absent = off, the safe state) and MEDIA_STORAGE_MODE (no code reads it).
+  # Also removed earlier: PGHOST/PGPORT/PGDATABASE/PG_USER (discrete PG path gone
+  # — app reads DATABASE_URL only, decision G1), S3_ENDPOINT
+  # (custom endpoint breaks SigV4 presigning), and *_STORAGE_MODE (the app now
+  # defaults to S3 — decision G3 updated).
   config_parameter_keys = [
+    # Core runtime
     "NODE_ENV",
     "UNITSYNC_ENV",
-    "PORT",
-    "LOG_LEVEL",
+    "AWS_REGION",
     "BASE_DOMAIN",
     "MULTI_SOCIETY_HOSTING",
     "DNS_PROVISIONING_ENABLED",
-    "AWS_REGION",
+    # RDS CA bundle path for verified TLS (node-postgres does not verify the
+    # server cert from sslmode=require alone, unlike libpq). Empty in staging
+    # until the RDS global CA bundle is mounted in the task — core-confirmed
+    # acceptable for staging, must fix before prod (same as REDIS_CA_CERT_PATH).
+    "PG_CA_CERT_PATH",
+    # Public URLs / CORS allowlist (core §14.4)
+    "API_PUBLIC_BASE_URL",
+    "CAC_BASE_URL",
+    "CAC_DEEP_LINK_BASE",
+    "PREAPPROVAL_PASS_PUBLIC_BASE_URL",
+    "COMMUNITY_ADMIN_ORIGIN",
+    "PLATFORM_ADMIN_ORIGIN",
+    # WhatsApp per-env identifiers (non-secret)
     "WHATSAPP_PHONE_NUMBER_ID",
     "WHATSAPP_BUSINESS_ACCOUNT_ID",
     "WHATSAPP_PUBLIC_PHONE_E164",
-    "WHATSAPP_TOKEN_CHECK_TIMEOUT_MS",
+    # Cache endpoints (infra-derived from the cache stack)
     "REDIS_HOST",
     "REDIS_PORT",
     "REDIS_TLS",
     "REDIS_CA_CERT_PATH",
+    # Storage buckets (infra-derived from the storage stack)
     "MEDIA_BUCKET",
-    "MEDIA_STORAGE_MODE",
-    "BULK_UPLOAD_STORAGE_MODE",
     "BULK_UPLOAD_UPLOADS_BUCKET",
     "BULK_UPLOAD_REPORTS_BUCKET",
-    "BULK_UPLOAD_WORKER_INTERVAL_MS",
-    "BULK_UPLOAD_STALE_JOB_MINUTES",
-    "EMAIL_DELIVERY_MODE",
-    "EMAIL_PROVIDER",
-    "EMAIL_FROM_ADDRESS",
-    "EMAIL_TIMEOUT_MS",
-    "EMAIL_DRY_RUN",
-    "SMS_FALLBACK_ENABLED",
-    "MSG91_DLT_TEMPLATE_ID",
-    "MSG91_SENDER_ID",
-    "SMS_PROVIDER_TIMEOUT_MS",
-    "SENTRY_ENVIRONMENT",
-    "SENTRY_TRACES_SAMPLE_RATE",
-    "ENABLE_API_DOCS",
-    "ENABLE_DEV_ROUTES",
-    "DEV_ROUTES_ALLOWED_IPS",
-    "PLATFORM_LEAD_OPERATOR_IDS",
   ]
 
   config_parameter_names = {
@@ -102,16 +120,21 @@ locals {
   # Values that infra knows at provision time. Everything else is seeded with a
   # placeholder and then owned out of band — every parameter uses
   # ignore_changes = [value] so operator/deploy updates never show as drift.
-  # *_STORAGE_MODE default to "s3" (decision G3: they default to local disk in the
-  # app, so the S3 mode must be set explicitly). DNS_PROVISIONING_ENABLED=false
-  # (decision §2 — backend never touches Route 53).
+  # UNITSYNC_ENV is seeded from the environment name so the boot-time env check
+  # (config.ts) does not throw on an unset/unrecognized value.
+  # DNS_PROVISIONING_ENABLED=false (decision §2 — backend never touches Route 53).
+  # BASE_DOMAIN/API_PUBLIC_BASE_URL/PLATFORM_ADMIN_ORIGIN are derived from the
+  # same env.hcl domain locals other stacks use (certificates, frontend-platform)
+  # so staging boots correctly without a manual SSM edit.
   known_config_values = {
     NODE_ENV                 = "production"
+    UNITSYNC_ENV             = var.env
     AWS_REGION               = var.aws_region
     MULTI_SOCIETY_HOSTING    = "1"
     DNS_PROVISIONING_ENABLED = "false"
-    MEDIA_STORAGE_MODE       = "s3"
-    BULK_UPLOAD_STORAGE_MODE = "s3"
+    BASE_DOMAIN              = var.base_domain
+    API_PUBLIC_BASE_URL      = var.api_public_base_url
+    PLATFORM_ADMIN_ORIGIN    = var.platform_admin_origin
   }
 
   config_placeholder = "managed-out-of-band"
