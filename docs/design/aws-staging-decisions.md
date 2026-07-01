@@ -146,6 +146,11 @@ Why this over the alternatives:
   staging as unverified TLS; must mount the real CA bundle and set this before
   production.**
 
+**Production follow-up:** mount the RDS global CA bundle in the backend task
+(same delivery mechanism as `REDIS_CA_CERT_PATH` — typically baked into the
+container image) and set `PG_CA_CERT_PATH` / `REDIS_CA_CERT_PATH` in SSM to the
+in-container path before the production apply.
+
 ## 7. SSM config parameters (`/us/<slug>/backend/config/<NAME>`)
 
 Scope is the minimal "set-these" staging set: only vars with no safe app default
@@ -182,28 +187,26 @@ Intentionally **not** created in SSM (leave unset — app defaults are correct,
 `BULK_UPLOAD_WORKER_INTERVAL_MS`, `BULK_UPLOAD_STALE_JOB_MINUTES`,
 `SENTRY_ENVIRONMENT`, `SENTRY_TRACES_SAMPLE_RATE`, `PLATFORM_LEAD_OPERATOR_IDS`.
 
-**Caveat:** `modules/ecs-service` independently hardcodes several of these
-(`LOG_LEVEL`, `PORT`, `EMAIL_*`, `SMS_*`, `WHATSAPP_TOKEN_CHECK_TIMEOUT_MS`,
+**Caveat (resolved):** `modules/ecs-service` previously hardcoded several app-default
+env vars (`LOG_LEVEL`, `PORT`, `EMAIL_*`, `SMS_*`, `WHATSAPP_TOKEN_CHECK_TIMEOUT_MS`,
 `BULK_UPLOAD_WORKER_INTERVAL_MS`, `BULK_UPLOAD_STALE_JOB_MINUTES`,
-`SENTRY_ENVIRONMENT`, `SENTRY_TRACES_SAMPLE_RATE`) directly as container
-`environment` values, re-pinning the same app defaults at the ECS layer. Not
-removed from SSM (no parameters are created), but the container still receives
-these as explicit env vars rather than falling through to the app's internal
-default. Harmless today; candidate cleanup if `modules/ecs-service`'s
-`generated_environment` is ever slimmed to match this list exactly.
+`SENTRY_ENVIRONMENT`, `SENTRY_TRACES_SAMPLE_RATE`, `MEDIA_STORAGE_MODE`,
+`BULK_UPLOAD_STORAGE_MODE`, and the §14.8 dev-route flags) directly as container
+`environment` values. These have been removed — the task now receives only
+infra-derived values plus boot-critical flags; everything else falls through to
+app defaults or SSM injection.
 
 Intentionally **not** created (must-not-be-set / unread by code,
 **core-confirmed**):
 
 - `ENABLE_API_DOCS`, `ENABLE_DEV_ROUTES`, `DEV_ROUTES_ALLOWED_IPS` — core §14.8
-  says these must not be enabled in staging; absent = off, the safe state. (The
-  ECS task definition also pins these to `""` directly, so the container value
-  is empty even though no SSM parameter exists for them.)
+  says these must not be enabled in staging; absent = off, the safe state.
+  **Core-confirmed:** not set in SSM and not injected by the ECS task definition.
 - `MEDIA_STORAGE_MODE` — no code reads it (phantom param), **core-confirmed**.
+  Not in SSM and not injected by ECS.
 - `*_STORAGE_MODE` (incl. `BULK_UPLOAD_STORAGE_MODE`) — **decision G3 updated**:
   the app now defaults to S3, so the storage-mode params are no longer set in
-  SSM (the ECS task definition still pins `BULK_UPLOAD_STORAGE_MODE=s3`/
-  `MEDIA_STORAGE_MODE=s3` directly as container env vars; harmless redundancy).
+  SSM or ECS.
 - `S3_ENDPOINT` — AWS SDK derives the regional S3 endpoint; a custom
   `S3_ENDPOINT` would break SigV4/presigning against real S3.
 

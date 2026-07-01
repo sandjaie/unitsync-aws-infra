@@ -74,8 +74,8 @@ locals {
   # Intentionally NOT created (must-not-be-set / unread by code):
   #   ENABLE_API_DOCS, ENABLE_DEV_ROUTES, DEV_ROUTES_ALLOWED_IPS (core §14.8 —
   #   absent = off, the safe state) and MEDIA_STORAGE_MODE (no code reads it).
-  # Also removed earlier: PGHOST/PGPORT/PGDATABASE/PG_USER/PG_CA_CERT_PATH
-  # (discrete PG path gone — app reads DATABASE_URL only, decision G1), S3_ENDPOINT
+  # Also removed earlier: PGHOST/PGPORT/PGDATABASE/PG_USER (discrete PG path gone
+  # — app reads DATABASE_URL only, decision G1), S3_ENDPOINT
   # (custom endpoint breaks SigV4 presigning), and *_STORAGE_MODE (the app now
   # defaults to S3 — decision G3 updated).
   config_parameter_keys = [
