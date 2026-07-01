@@ -71,6 +71,23 @@ locals {
     }
     if !contains(keys(local.generated_environment), key)
   ]
+
+  dead_ssm_config_parameter_keys = [
+    for key in keys(var.config_parameter_names) : key
+    if contains(keys(local.generated_environment), key)
+  ]
+}
+
+# Guard-rail (decisions §7): a config_parameter_names key that duplicates a
+# generated_environment key would never actually be read by the container —
+# the ssm_config_secret_entries filter above silently drops it. Fail loudly
+# here instead of leaving an inert/misleading SSM parameter in place (this is
+# exactly the bug found and fixed on 2026-07-01).
+check "no_dead_ssm_config_parameters" {
+  assert {
+    condition     = length(local.dead_ssm_config_parameter_keys) == 0
+    error_message = "config_parameter_names contains key(s) already provided directly via generated_environment, so their SSM parameters would never be read by the container: ${join(", ", local.dead_ssm_config_parameter_keys)}. Remove them from modules/secrets' config_parameter_keys instead (see docs/design/aws-staging-decisions.md §7)."
+  }
 }
 
 # --------------------------------------------------------------------------- #

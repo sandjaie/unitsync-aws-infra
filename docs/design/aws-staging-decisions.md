@@ -170,61 +170,99 @@ Why this over the alternatives:
 container image) and set `PG_CA_CERT_PATH` / `REDIS_CA_CERT_PATH` in SSM to the
 in-container path before the production apply.
 
-## 7. SSM config parameters (`/us/<slug>/backend/config/<NAME>`)
+## 7. Backend config boundary — Secrets Manager vs SSM vs generated container env
 
-Scope is the minimal "set-these" staging set: only vars with no safe app default
-(or that are staging-specific), plus infra-derived endpoints/buckets. Names are
-owned by IaC; values are plain config seeded with known values or a placeholder
-and then owned out of band.
+Backend runtime configuration comes from **three** independent sources, and a
+value must live in exactly one of them. This section is the single source of
+truth for which one; it was rewritten on 2026-07-01 after finding that
+duplicate/dead entries had crept into SSM (see "Guard-rail" below).
 
-Created (names owned by IaC):
+**The rule (apply in order):**
 
-- Core: `NODE_ENV=production`, `UNITSYNC_ENV=staging` (seeded from the env name so
-  the boot-time env check does not throw), `AWS_REGION=ap-south-1`, `BASE_DOMAIN`,
-  `MULTI_SOCIETY_HOSTING=1`, `DNS_PROVISIONING_ENABLED=false`,
-  `PG_CA_CERT_PATH` (empty in staging — see §6 core confirmation).
-- Public-URL / CORS (core §14.4): `API_PUBLIC_BASE_URL`, `CAC_BASE_URL`,
-  `CAC_DEEP_LINK_BASE`, `PREAPPROVAL_PASS_PUBLIC_BASE_URL`,
-  `COMMUNITY_ADMIN_ORIGIN`, `PLATFORM_ADMIN_ORIGIN`. `API_PUBLIC_BASE_URL` and
-  `PLATFORM_ADMIN_ORIGIN` are seeded automatically from `env.hcl`
-  (`https://api.stg.unitsync.one`, `https://platform.stg.unitsync.one`); the
-  rest are operator-set per staging.
-  **Core confirmation (resolved):** tenant CAC subdomains (`*.stg.unitsync.one`)
-  are auto-covered by the app's `BASE_DOMAIN`-derived CORS regex — tenants do
-  not need to be enumerated. `COMMUNITY_ADMIN_ORIGIN` may be left empty;
-  `BASE_DOMAIN` is the load-bearing variable (already set).
-- WhatsApp per-env identifiers: `WHATSAPP_PHONE_NUMBER_ID`,
-  `WHATSAPP_BUSINESS_ACCOUNT_ID`, `WHATSAPP_PUBLIC_PHONE_E164`.
-- Infra-derived endpoints/buckets: `REDIS_HOST`, `REDIS_PORT`, `REDIS_TLS`,
-  `REDIS_CA_CERT_PATH`, `MEDIA_BUCKET`, `BULK_UPLOAD_UPLOADS_BUCKET`,
-  `BULK_UPLOAD_REPORTS_BUCKET`.
+1. **Sensitive/rotatable → Secrets Manager runtime blob** (`modules/secrets`
+   `base_runtime_secret_keys`, §5). IaC owns only key names; values are always
+   set out-of-band.
+2. **Fully derivable from another stack's Terraform output → the ECS task's
+   generated container `environment`** (`modules/ecs-service`
+   `generated_environment`), wired in via that stack's own `dependency`
+   blocks. **Never** duplicate these into SSM — the ECS agent doesn't read
+   them from there (see guard-rail).
+3. **Non-secret, not derivable, and the app always needs a value present →
+   SSM parameter** (`modules/secrets` `config_parameter_keys`). Seeded with a
+   real value when known, otherwise the `managed-out-of-band` placeholder
+   until an operator sets the real value.
+4. **Non-secret, not derivable, and the app has a safe "if absent, do X"
+   fallback that staging wants right now → omit from Terraform entirely.**
+   AWS SSM rejects empty-string parameter values, so the only alternative to
+   omitting the key is the `managed-out-of-band` placeholder — a non-empty
+   string that defeats `??`/`||`-style fallbacks in app code (a real bug we
+   found and fixed for `PREAPPROVAL_PASS_PUBLIC_BASE_URL`, `CAC_DEEP_LINK_BASE`
+   and `COMMUNITY_ADMIN_ORIGIN` below).
 
-Intentionally **not** created in SSM (leave unset — app defaults are correct,
-**core-confirmed**): `LOG_LEVEL`, `PORT`, `WHATSAPP_TOKEN_CHECK_TIMEOUT_MS`,
-`EMAIL_*`, `SMS_*`, `MSG91_DLT_TEMPLATE_ID`, `MSG91_SENDER_ID`,
-`BULK_UPLOAD_WORKER_INTERVAL_MS`, `BULK_UPLOAD_STALE_JOB_MINUTES`,
-`SENTRY_ENVIRONMENT`, `SENTRY_TRACES_SAMPLE_RATE`, `PLATFORM_LEAD_OPERATOR_IDS`.
+**Guard-rail:** `modules/ecs-service` has a `check` block that fails
+`plan`/`apply` if any `config_parameter_names` key also appears in
+`generated_environment`, so rule 2's "never duplicate into SSM" is enforced by
+OpenTofu itself, not just by convention.
 
-**Caveat (resolved):** `modules/ecs-service` previously hardcoded several app-default
-env vars (`LOG_LEVEL`, `PORT`, `EMAIL_*`, `SMS_*`, `WHATSAPP_TOKEN_CHECK_TIMEOUT_MS`,
-`BULK_UPLOAD_WORKER_INTERVAL_MS`, `BULK_UPLOAD_STALE_JOB_MINUTES`,
-`SENTRY_ENVIRONMENT`, `SENTRY_TRACES_SAMPLE_RATE`, `MEDIA_STORAGE_MODE`,
-`BULK_UPLOAD_STORAGE_MODE`, and the §14.8 dev-route flags) directly as container
-`environment` values. These have been removed — the task now receives only
-infra-derived values plus boot-critical flags; everything else falls through to
-app defaults or SSM injection.
+### Tier 2 — generated container environment (no SSM, no Secrets Manager)
+
+Set directly by `modules/ecs-service` from its own dependency inputs:
+
+- `NODE_ENV=production`, `UNITSYNC_ENV`, `AWS_REGION`, `BASE_DOMAIN`,
+  `MULTI_SOCIETY_HOSTING=true`, `DNS_PROVISIONING_ENABLED=false`.
+- `PG_CA_CERT_PATH` (empty in staging — see §6 core confirmation).
+- `REDIS_HOST`, `REDIS_PORT`, `REDIS_TLS`, `REDIS_CA_CERT_PATH` (empty in
+  staging, same reasoning as `PG_CA_CERT_PATH`) — from the `cache` stack.
+- `MEDIA_BUCKET`, `BULK_UPLOAD_UPLOADS_BUCKET`, `BULK_UPLOAD_REPORTS_BUCKET` —
+  from the `storage` stack.
+
+### Tier 3 — SSM config parameters (`/us/<slug>/backend/config/<NAME>`)
+
+- `API_PUBLIC_BASE_URL`, `PLATFORM_ADMIN_ORIGIN` — seeded automatically from
+  `env.hcl` (`https://api.stg.unitsync.one`, `https://platform.stg.unitsync.one`).
+- `PREAPPROVAL_PASS_PUBLIC_BASE_URL` — seeded automatically to the same value
+  as `API_PUBLIC_BASE_URL` (the app's own fallback is
+  `PREAPPROVAL_PASS_PUBLIC_BASE_URL ?? API_PUBLIC_BASE_URL`; infra sets it
+  explicitly rather than relying on the placeholder, which would otherwise
+  defeat that fallback — see rule 4).
+- WhatsApp per-env identifiers (genuinely external, Meta-assigned — cannot be
+  derived): `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_BUSINESS_ACCOUNT_ID`,
+  `WHATSAPP_PUBLIC_PHONE_E164`. Placeholder until operator-set.
+
+### Tier 4 — intentionally omitted from Terraform entirely
+
+- `CAC_BASE_URL` — **dead code**: core's own config audit
+  (`docs/reference/configuration/config-audit-2026-05-31.md` in the core repo)
+  confirms it has no reader; the code uses `CAC_DEEP_LINK_BASE` instead. Not
+  created in SSM at all.
+- `COMMUNITY_ADMIN_ORIGIN` — **core-confirmed** (resolved): tenant CAC
+  subdomains (`*.stg.unitsync.one`) are auto-covered by the app's
+  `BASE_DOMAIN`-derived CORS regex, and this var is "usually blank when using
+  `BASE_DOMAIN`" in production. The intended steady-state is *absent*, not
+  placeholder-until-set, so it is not created in SSM.
+- `CAC_DEEP_LINK_BASE` — used by WhatsApp complaint-link templates, but the
+  app's own fallback (`https://cac.unitsync.one/{{1}}`) is the **production**
+  apex domain, so it isn't a safe default for staging either. Not needed for
+  the current staging scope (decided 2026-07-01); left out of Terraform for
+  now rather than set to a value that would defeat the fallback. Add back
+  once the feature is exercised in staging and the correct tenant-aware value
+  is confirmed.
+
+Intentionally **not** created anywhere (leave unset — app defaults are
+correct, **core-confirmed**): `LOG_LEVEL`, `PORT`,
+`WHATSAPP_TOKEN_CHECK_TIMEOUT_MS`, `EMAIL_*`, `SMS_*`, `MSG91_DLT_TEMPLATE_ID`,
+`MSG91_SENDER_ID`, `BULK_UPLOAD_WORKER_INTERVAL_MS`,
+`BULK_UPLOAD_STALE_JOB_MINUTES`, `SENTRY_ENVIRONMENT`,
+`SENTRY_TRACES_SAMPLE_RATE`, `PLATFORM_LEAD_OPERATOR_IDS`.
 
 Intentionally **not** created (must-not-be-set / unread by code,
 **core-confirmed**):
 
 - `ENABLE_API_DOCS`, `ENABLE_DEV_ROUTES`, `DEV_ROUTES_ALLOWED_IPS` — core §14.8
   says these must not be enabled in staging; absent = off, the safe state.
-  **Core-confirmed:** not set in SSM and not injected by the ECS task definition.
 - `MEDIA_STORAGE_MODE` — no code reads it (phantom param), **core-confirmed**.
-  Not in SSM and not injected by ECS.
-- `*_STORAGE_MODE` (incl. `BULK_UPLOAD_STORAGE_MODE`) — **decision G3 updated**:
-  the app now defaults to S3, so the storage-mode params are no longer set in
-  SSM or ECS.
+- `*_STORAGE_MODE` (incl. `BULK_UPLOAD_STORAGE_MODE`) — **decision G3
+  updated**: the app now defaults to S3.
 - `S3_ENDPOINT` — AWS SDK derives the regional S3 endpoint; a custom
   `S3_ENDPOINT` would break SigV4/presigning against real S3.
 
