@@ -44,26 +44,32 @@ State bucket encryption is configurable per account:
 
 Do not run this until the AWS account/profile is selected intentionally.
 
+**First apply in any account must use local state**, via `-backend=false`. `backend.tf` declares a partial `s3` backend so already-bootstrapped accounts (shared, staging) can point `tofu` at their own bucket — but that same block means a plain `tofu init` in a brand-new account will try to validate against a bucket that doesn't exist yet and fail. Always pass `-backend=false` for the very first init in an account that hasn't been bootstrapped:
+
 ```bash
 cd bootstrap
-tofu init
-tofu plan -var-file=staging.tfvars.example
-tofu apply -var-file=staging.tfvars.example
+AWS_PROFILE=unitsync-staging-admin tofu init -backend=false
+AWS_PROFILE=unitsync-staging-admin tofu plan -var-file=staging.tfvars.example
+AWS_PROFILE=unitsync-staging-admin tofu apply -var-file=staging.tfvars.example
 ```
 
 Run the same bootstrap flow in the production account before production planning:
 
 ```bash
-tofu plan -var-file=production.tfvars.example
-tofu apply -var-file=production.tfvars.example
+AWS_PROFILE=unitsync-production-admin tofu init -backend=false
+AWS_PROFILE=unitsync-production-admin tofu plan -var-file=production.tfvars.example
+AWS_PROFILE=unitsync-production-admin tofu apply -var-file=production.tfvars.example
 ```
 
 Run the same bootstrap flow in the shared account before applying shared resources such as ECR:
 
 ```bash
-tofu plan -var-file=shared.tfvars.example
-tofu apply -var-file=shared.tfvars.example
+AWS_PROFILE=unitsync-shared-admin tofu init -backend=false
+AWS_PROFILE=unitsync-shared-admin tofu plan -var-file=shared.tfvars.example
+AWS_PROFILE=unitsync-shared-admin tofu apply -var-file=shared.tfvars.example
 ```
+
+Only *after* that first apply succeeds (the account's bucket now exists) should you migrate to the remote backend — see "Moving bootstrap's own state off local disk" below.
 
 The committed `*.tfvars.example` files contain only non-secret account bootstrap values. Keep real `*.tfvars` files local if you create overrides.
 
@@ -80,14 +86,14 @@ Leave `state_reader_account_ids` unset (default `[]`) on the staging and product
 
 ## Moving bootstrap's own state off local disk
 
-Bootstrap starts with local state (`terraform.tfstate`) because the bucket it manages doesn't exist yet on first apply. **Never commit that file** — `*.tfstate` is git-ignored repo-wide, and state can contain sensitive values. Once the bucket exists (i.e. right after the first successful apply in that account), migrate bootstrap's own state into the bucket it just created, the same way every other stack in this repo stores state:
+Bootstrap starts with local state (`terraform.tfstate`, via `tofu init -backend=false`) because the bucket it manages doesn't exist yet on first apply — trying to point `tofu init` at the S3 backend before that bucket exists fails outright, since the S3 backend doesn't create its own bucket. **Never commit that local state file** — `*.tfstate` is git-ignored repo-wide, and state can contain sensitive values. Once the bucket exists (i.e. right after the first successful apply in that account), migrate bootstrap's own state into the bucket it just created, the same way every other stack in this repo stores state:
 
 ```bash
 cd bootstrap
 AWS_PROFILE=unitsync-shared-admin tofu init -backend-config=shared.s3.tfbackend -migrate-state
 ```
 
-Answer `yes` when prompted to copy existing state to the new backend (or pass `-force-copy` to skip the prompt). Repeat with the matching profile/`*.s3.tfbackend` file after bootstrapping staging (`staging.s3.tfbackend`) or production (`production.s3.tfbackend`) — production can also run this before its first apply so it never touches local state at all.
+Answer `yes` when prompted to copy existing state to the new backend (or pass `-force-copy` to skip the prompt). Repeat with the matching profile/`*.s3.tfbackend` file after bootstrapping staging (`staging.s3.tfbackend`) or production (`production.s3.tfbackend`). This migration must happen *after* the first apply, never before — the S3 backend requires the bucket to already exist, and that bucket is exactly what this stack's first apply creates (see the `-backend=false` first-apply flow above).
 
 After a successful migration, `tofu` confirms state now lives in `s3://<bucket>/bootstrap/tofu.tfstate` and you can safely delete the local copies:
 
