@@ -10,7 +10,8 @@ Track one-time bootstrap progress here. Check an item only after `tofu plan` was
   - Planned and applied with `shared.tfvars.example`
   - State bucket: `us-tfstate-shared-ap-south-1-reg-01`
   - Encryption: customer-managed KMS (`enable_state_kms = true` by default)
-  - [ ] Re-apply after adding `state_reader_account_ids` (staging + production) so those accounts can read `shared/registry` state for the Terragrunt `dependency "registry"` block used by `backend-service` — see "Cross-account state read" below.
+  - [x] Re-applied after adding `state_reader_account_ids` (staging + production) so those accounts can read `shared/registry` state for the Terragrunt `dependency "registry"` block used by `backend-service` — see "Cross-account state read" below.
+  - [ ] Migrate this stack's own state off local disk into its own bucket — see "Moving bootstrap's own state off local disk" below.
 - [ ] **Staging** (`928747699841`, `unitsync-staging-admin`)
   - `tofu plan -var-file=staging.tfvars.example`
   - `tofu apply -var-file=staging.tfvars.example`
@@ -77,11 +78,24 @@ Staging/production Terragrunt stacks (e.g. `backend-service`) declare a `depende
 
 Leave `state_reader_account_ids` unset (default `[]`) on the staging and production bootstrap stacks; nothing outside the shared account currently needs to read their state cross-account.
 
-After the bucket exists, add a backend block for this bootstrap stack and migrate its state:
+## Moving bootstrap's own state off local disk
+
+Bootstrap starts with local state (`terraform.tfstate`) because the bucket it manages doesn't exist yet on first apply. **Never commit that file** — `*.tfstate` is git-ignored repo-wide, and state can contain sensitive values. Once the bucket exists (i.e. right after the first successful apply in that account), migrate bootstrap's own state into the bucket it just created, the same way every other stack in this repo stores state:
 
 ```bash
-tofu init -migrate-state
+cd bootstrap
+AWS_PROFILE=unitsync-shared-admin tofu init -backend-config=shared.s3.tfbackend -migrate-state
 ```
 
-Environment stacks use Terragrunt-generated S3 backend config from `root.hcl`.
+Answer `yes` when prompted to copy existing state to the new backend (or pass `-force-copy` to skip the prompt). Repeat with the matching profile/`*.s3.tfbackend` file after bootstrapping staging (`staging.s3.tfbackend`) or production (`production.s3.tfbackend`) — production can also run this before its first apply so it never touches local state at all.
+
+After a successful migration, `tofu` confirms state now lives in `s3://<bucket>/bootstrap/tofu.tfstate` and you can safely delete the local copies:
+
+```bash
+rm -f terraform.tfstate terraform.tfstate.backup staging.tfstate
+```
+
+The empty `backend "s3" {}` block lives in `backend.tf`; the per-account bucket/key/region are supplied via the committed (non-secret) `*.s3.tfbackend` files, not hardcoded, since each account's bootstrap stack must point at its own bucket.
+
+Environment stacks (under `envs/`) never touch this — they use Terragrunt-generated S3 backend config from `root.hcl` and always store state remotely from the start.
 
