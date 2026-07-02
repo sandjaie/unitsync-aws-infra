@@ -197,7 +197,9 @@ Deploy jobs must:
 2. Bind to the GitHub Environment (`environment: staging`).
 3. Assume the role via `aws-actions/configure-aws-credentials`.
 
-Minimal staging example:
+This repo includes a smoke-test workflow at `.github/workflows/staging-aws-oidc-smoke.yml` (manual `workflow_dispatch`). Run it from **Actions** after merge to validate OIDC end-to-end.
+
+Minimal pattern (same contract as the smoke workflow):
 
 ```yaml
 name: deploy-staging
@@ -251,22 +253,14 @@ AWS_PROFILE=unitsync-staging-admin aws iam get-role \
 
 **Repo side (workflow files):**
 
-This repo does not have `.github/workflows` yet. After you add a staging deploy workflow, confirm it includes OIDC permissions and environment binding:
+Smoke-test workflow: `.github/workflows/staging-aws-oidc-smoke.yml` (manual `workflow_dispatch`). Confirm OIDC permissions and environment binding:
 
 ```bash
 cd /Users/sandjaieravi/infra/unitsync-aws-infra
-if [ -d .github/workflows ]; then
-  rg -n "id-token:\\s*write|environment:\\s*staging|configure-aws-credentials" .github/workflows
-else
-  echo "No .github/workflows yet — add a staging deploy workflow using section 4 before running this check."
-fi
+rg -n "id-token:\\s*write|environment:\\s*staging|configure-aws-credentials" .github/workflows
 ```
 
-Until a workflow exists, AWS-side verification (above) and GitHub Environment configuration are sufficient to complete OIDC setup.
-
-**GitHub side (after workflow is added):**
-
-- Run the staging deploy workflow.
+- Run **Actions → staging-aws-oidc-smoke → Run workflow** after merge.
 - Confirm `aws sts get-caller-identity` in the job shows account `928747699841`.
 - Confirm the assumed role ARN matches the staging CI/CD role.
 

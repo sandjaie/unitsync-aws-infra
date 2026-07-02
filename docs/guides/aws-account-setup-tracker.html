@@ -1264,14 +1264,13 @@ AWS_PROFILE=unitsync-staging-admin terragrunt output -raw role_arn</pre>
               <li class="item">
                 <input type="checkbox" id="cicd-workflow-permissions-verified" data-track>
                 <div>
-                  <label for="cicd-workflow-permissions-verified">Add staging deploy workflow with OIDC permissions (not scaffolded yet)</label>
-                  <div class="details">This repo has no <code>.github/workflows</code> directory yet. Add a staging deploy workflow that sets <code>permissions.id-token: write</code> and <code>environment: staging</code>. Until then, skip the repo grep check below.</div>
+                  <label for="cicd-workflow-permissions-verified">Run staging OIDC smoke workflow</label>
+                  <div class="details">Workflow: <code>.github/workflows/staging-aws-oidc-smoke.yml</code>. Uses <code>environment: staging</code>, <code>permissions.id-token: write</code>, and <code>vars.AWS_ROLE_ARN</code>. Run manually from GitHub Actions after merge.</div>
                   <pre>cd /Users/sandjaieravi/infra/unitsync-aws-infra
-if [ -d .github/workflows ]; then
-  rg -n "id-token:\\s*write|environment:\\s*staging|configure-aws-credentials" .github/workflows
-else
-  echo "No .github/workflows yet — add staging deploy workflow first."
-fi</pre>
+rg -n "id-token:\\s*write|environment:\\s*staging|configure-aws-credentials" .github/workflows
+
+# GitHub UI:
+# Actions -> staging-aws-oidc-smoke -> Run workflow</pre>
                 </div>
               </li>
             </ul>
