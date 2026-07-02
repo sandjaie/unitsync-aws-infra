@@ -27,6 +27,53 @@ No static `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` pair is stored in GitHub
 
 Production stacks and Terragrunt config remain scaffolded in this repo, but production applies are apply-deferred per `AGENTS.md`.
 
+## Two-repository model
+
+UnitSync uses **two GitHub repositories**. Each needs its **own** OIDC IAM role because AWS trust policies bind to a specific repo + environment:
+
+| Repository | Path / remote | OIDC role (AWS) | Workflows live here | Purpose |
+| --- | --- | --- | --- | --- |
+| **`unitsync-aws-infra`** | this repo / `sandjaie/unitsync-aws-infra` | `envs/staging/github-oidc` (applied) | `.github/workflows/staging-aws-oidc-smoke.yml` (+ future Terragrunt CI) | OpenTofu/Terragrunt, infra validation, IAM for infra operators |
+| **`UnitSync`** | `~/dev/unitsync` / `sandjaie/UnitSync` | **Not created yet** — needs a separate app deploy role | `deploy-backend.yml`, `deploy-frontends.yml`, etc. (planned in app repo §7) | Build backend → ECR, Flyway RunTask, ECS deploy, frontend `s3 sync`, CloudFront invalidation |
+
+The staging role you already applied trusts **only** this infra repo:
+
+```text
+repo:sandjaie/unitsync-aws-infra:environment:staging
+```
+
+Workflows in `sandjaie/UnitSync` cannot assume that role. Their JWT `sub` claim will be:
+
+```text
+repo:sandjaie/UnitSync:environment:staging
+```
+
+So app deploy workflows belong in **`~/dev/unitsync`**, but AWS must provision a **second** OIDC role (or roles) in `unitsync-aws-infra` with `github_repo = "UnitSync"`.
+
+### What you completed vs what is next
+
+| Step | Repo | Status |
+| --- | --- | --- |
+| Apply staging OIDC (infra role) | `unitsync-aws-infra` | Done |
+| GitHub Environment `staging` + `AWS_ROLE_ARN` | `unitsync-aws-infra` | Done |
+| OIDC smoke workflow | `unitsync-aws-infra` | Ready (`staging-aws-oidc-smoke.yml`) |
+| App deploy OIDC role (ECR/ECS/S3/CloudFront) | `unitsync-aws-infra` (IaC) → used by `UnitSync` workflows | **Next** |
+| GitHub Environment `staging` + `AWS_ROLE_ARN` | `sandjaie/UnitSync` | **Next** (separate from infra repo env) |
+| `deploy-backend.yml` / `deploy-frontends.yml` | `sandjaie/UnitSync` | Planned — see app `docs/infra/aws/aws-architecture.md` §7 |
+
+Each GitHub repository has **its own** Environments settings. Setting `AWS_ROLE_ARN` on `unitsync-aws-infra` does not apply to `UnitSync` — configure both when both roles exist.
+
+### App deploy role (planned)
+
+Per the app architecture doc, the UnitSync deploy role should be least-privilege (not `AdministratorAccess`):
+
+- ECR push to shared registry (`backend-api`, `migrate`)
+- `ecs:RunTask` (Flyway migrate) + `ecs:UpdateService` (backend rollout)
+- `s3:PutObject` on staging media/uploads/reports + frontend buckets
+- `cloudfront:CreateInvalidation` on staging distributions
+
+Infra scaffolding for this will be a separate Terragrunt stack (e.g. `envs/staging/github-oidc-app` or extended module inputs) with `github_repo = "UnitSync"`. Until that exists, keep using DigitalOcean workflows (`develop-images.yml`, `release-images.yml`) for app images.
+
 ## Architecture
 
 ```mermaid
@@ -91,7 +138,7 @@ Terragrunt stack inputs (staging example from `envs/staging/github-oidc/terragru
 | Input | Staging value |
 | --- | --- |
 | `github_org` | `sandjaie` |
-| `github_repo` | `unitsync-aws-infra` |
+| `github_repo` | `unitsync-aws-infra` | `UnitSync` (separate app deploy role, not yet provisioned) |
 | `github_environment` | `staging` |
 | `role_name` | `us-stg-ap-south-1-iam-role-github-actions-cicd-reg-01` |
 
@@ -197,9 +244,11 @@ Deploy jobs must:
 2. Bind to the GitHub Environment (`environment: staging`).
 3. Assume the role via `aws-actions/configure-aws-credentials`.
 
-This repo includes a smoke-test workflow at `.github/workflows/staging-aws-oidc-smoke.yml` (manual `workflow_dispatch`). Run it from **Actions** after merge to validate OIDC end-to-end.
+This repo includes a smoke-test workflow at `.github/workflows/staging-aws-oidc-smoke.yml` (manual `workflow_dispatch`). Run it from **Actions** in `sandjaie/unitsync-aws-infra` after merge to validate **infra-repo** OIDC.
 
-Minimal pattern (same contract as the smoke workflow):
+**Application deploy workflows** (`deploy-backend.yml`, etc.) belong in `sandjaie/UnitSync` and will assume a **different** IAM role once provisioned. See [Two-repository model](#two-repository-model) above.
+
+Minimal pattern (infra or app — same OIDC contract, different `AWS_ROLE_ARN` per repo/environment):
 
 ```yaml
 name: deploy-staging
@@ -237,7 +286,7 @@ Notes:
 
 - `vars.AWS_ROLE_ARN` resolves from the `staging` GitHub Environment.
 - `aws-region` is `ap-south-1` (primary UnitSync region).
-- Replace deploy steps with your actual CI/CD commands (ECR push, ECS deploy, Terragrunt, etc.).
+- Replace deploy steps with your actual CI/CD commands (Terragrunt for infra; ECR/ECS/S3 for app).
 
 ### 5. Verify setup
 
@@ -327,7 +376,8 @@ repo:sandjaie/unitsync-aws-infra:environment:production
 
 - [aws-account-setup-tracker.html](aws-account-setup-tracker.html) — section 16 checklist with exact commands
 - [aws-account-foundation.md](../design/aws-account-foundation.md) — account IDs and profile conventions
-- [aws-architecture-implementation-guide.md](aws-architecture-implementation-guide.md) — full stack apply order
+- [aws-architecture-implementation-guide.md](aws-architecture-implementation-guide.md) — full infra stack apply order
+- [App AWS architecture §7 CI/CD](https://github.com/sandjaie/UnitSync/blob/develop/docs/infra/aws/aws-architecture.md) — deploy workflows and `aws-ops.sh` (in `~/dev/unitsync`)
 - [naming-conventions.md](../design/naming-conventions.md) — IAM role naming pattern
 
 ## References
