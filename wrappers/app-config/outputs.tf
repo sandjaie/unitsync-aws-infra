@@ -37,3 +37,13 @@ output "runtime_secret_arn" {
   description = "ARN of the backend runtime Secrets Manager secret."
   value       = module.secrets.runtime_secret_arn
 }
+
+output "database_url_secret_arn" {
+  description = "ARN of the IaC-composed DATABASE_URL secret."
+  value       = module.secrets.database_url_secret_arn
+}
+
+output "database_url_secret_name" {
+  description = "Secrets Manager name for the IaC-composed DATABASE_URL secret."
+  value       = module.secrets.database_url_secret_name
+}

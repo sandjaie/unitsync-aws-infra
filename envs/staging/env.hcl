@@ -20,6 +20,10 @@ locals {
   admin_domain_name = "platform.stg.unitsync.one"
   docs_domain_name  = "docs.stg.unitsync.one"
 
+  # Shared-account Route 53 hosted zone for unitsync.one (see certificates README).
+  route53_hosted_zone_id = "Z05283552HR935E24242D"
+  shared_dns_aws_profile = "unitsync-shared-admin"
+
   network_cidr = "10.10.0.0/16"
   az_count     = 2
 
@@ -37,13 +41,7 @@ locals {
   # Tag of the dedicated migrator image (Flyway CLI + this release's SQL
   # migrations) in the shared "migrate" ECR repository. Must be bumped
   # alongside backend_image_tag whenever a release changes the schema.
-  #
-  # BLOCKER: the shared "migrate" ECR repository is currently empty — no
-  # Flyway image has been built/pushed yet, so "bootstrap-placeholder" is
-  # not a real tag. modules/ecs-service gates the backend-service ECS
-  # rollout on running this image first (decision G5), so do NOT apply
-  # envs/staging/backend-service until this is set to a real, pushed tag.
-  flyway_image_tag = "bootstrap-placeholder"
+  flyway_image_tag = "flyway-v0294-30a27d45"
 
   extra_tags = {
     Environment = local.env

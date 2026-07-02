@@ -95,19 +95,22 @@ declare -a entries=(
 dump_stack_json() {
   local profile="$1"
   local stack="$2"
-  local out
+  local out err_file
 
+  err_file="$(mktemp)"
   if ! out="$(
     cd "${repo_root}/${stack}"
-    AWS_PROFILE="${profile}" terragrunt output -json
+    AWS_PROFILE="${profile}" terragrunt output -json 2>"${err_file}"
   )"; then
     jq -n \
       --arg stack "${stack}" \
       --arg profile "${profile}" \
-      --arg error "${out}" \
+      --arg error "$(tr '\n' ';' <"${err_file}")" \
       '{stack: $stack, profile: $profile, outputs: null, error: $error}'
+    rm -f "${err_file}"
     return 0
   fi
+  rm -f "${err_file}"
 
   jq -n \
     --arg stack "${stack}" \
@@ -119,19 +122,25 @@ dump_stack_json() {
 dump_stack_flat() {
   local profile="$1"
   local stack="$2"
-  local out
+  local out err_file
 
   printf '# %s (%s)\n' "${stack}" "${profile}"
 
+  # Keep stdout (the JSON) and stderr (Terragrunt's INFO/warning logs, e.g.
+  # from TG_PROVIDER_CACHE's cache-server banner) separate. Merging them
+  # with 2>&1 corrupts the JSON and makes every stack look "not applied".
+  err_file="$(mktemp)"
   if ! out="$(
     cd "${repo_root}/${stack}"
-    AWS_PROFILE="${profile}" terragrunt output -json 2>&1
+    AWS_PROFILE="${profile}" terragrunt output -json 2>"${err_file}"
   )"; then
-    printf 'ERROR=%s\n\n' "${out//$'\n'/;}"
+    printf 'ERROR=%s\n\n' "$(tr '\n' ';' <"${err_file}")"
+    rm -f "${err_file}"
     return 0
   fi
+  rm -f "${err_file}"
 
-  if ! jq -e 'length > 0' >/dev/null <<<"${out}"; then
+  if ! jq -e 'length > 0' >/dev/null 2>&1 <<<"${out}"; then
     printf 'ERROR=stack not applied (no outputs)\n\n'
     return 0
   fi

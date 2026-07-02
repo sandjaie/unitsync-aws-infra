@@ -48,6 +48,8 @@ locals {
     NODE_ENV                 = "production"
     UNITSYNC_ENV             = var.env
     BASE_DOMAIN              = var.base_domain
+    API_PUBLIC_BASE_URL      = var.api_public_base_url
+    PLATFORM_ADMIN_ORIGIN    = var.platform_admin_origin
     MULTI_SOCIETY_HOSTING    = "true"
     DNS_PROVISIONING_ENABLED = "false"
     AWS_REGION               = var.aws_region
@@ -71,6 +73,23 @@ locals {
     }
     if !contains(keys(local.generated_environment), key)
   ]
+
+  dead_ssm_config_parameter_keys = [
+    for key in keys(var.config_parameter_names) : key
+    if contains(keys(local.generated_environment), key)
+  ]
+}
+
+# Guard-rail (decisions §7): a config_parameter_names key that duplicates a
+# generated_environment key would never actually be read by the container —
+# the ssm_config_secret_entries filter above silently drops it. Fail loudly
+# here instead of leaving an inert/misleading SSM parameter in place (this is
+# exactly the bug found and fixed on 2026-07-01).
+check "no_dead_ssm_config_parameters" {
+  assert {
+    condition     = length(local.dead_ssm_config_parameter_keys) == 0
+    error_message = "config_parameter_names contains key(s) already provided directly via generated_environment, so their SSM parameters would never be read by the container: ${join(", ", local.dead_ssm_config_parameter_keys)}. Remove them from modules/secrets' config_parameter_keys instead (see docs/design/aws-staging-decisions.md §7)."
+  }
 }
 
 # --------------------------------------------------------------------------- #
@@ -165,6 +184,7 @@ data "aws_iam_policy_document" "execution_inline" {
     actions = ["secretsmanager:GetSecretValue"]
     resources = [
       var.runtime_secret_arn,
+      var.database_url_secret_arn,
       var.database_password_secret_arn,
       var.redis_auth_token_secret_arn,
     ]
@@ -230,6 +250,7 @@ data "aws_iam_policy_document" "task_inline" {
     actions = ["secretsmanager:GetSecretValue"]
     resources = [
       var.runtime_secret_arn,
+      var.database_url_secret_arn,
       var.database_password_secret_arn,
       var.redis_auth_token_secret_arn,
     ]
@@ -310,11 +331,7 @@ resource "aws_ecs_task_definition" "backend" {
       secrets = concat([
         {
           name      = "DATABASE_URL"
-          valueFrom = "${var.runtime_secret_arn}:DATABASE_URL::"
-        },
-        {
-          name      = "SESSION_SECRET"
-          valueFrom = "${var.runtime_secret_arn}:SESSION_SECRET::"
+          valueFrom = var.database_url_secret_arn
         },
         {
           name      = "WHATSAPP_APP_SECRET"
