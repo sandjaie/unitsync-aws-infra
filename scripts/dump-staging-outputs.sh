@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Dump Terragrunt outputs for shared registry and staging stacks.
+# Dump Terragrunt outputs for every envs/shared/* and envs/staging/* stack
+# that contains a terragrunt.hcl (discovered at runtime).
 #
 # Usage:
 #   ./scripts/dump-staging-outputs.sh              # JSON array (default)
@@ -26,8 +27,8 @@ Options:
   -h, --help   Show this help
 
 Environment:
-  SHARED_PROFILE   AWS profile for envs/shared/registry (default: unitsync-shared-admin)
-  STAGING_PROFILE  AWS profile for envs/staging/* (default: unitsync-staging-admin)
+  SHARED_PROFILE   AWS profile for envs/shared/* stacks (default: unitsync-shared-admin)
+  STAGING_PROFILE  AWS profile for envs/staging/* stacks (default: unitsync-staging-admin)
 EOF
 }
 
@@ -75,22 +76,25 @@ fi
 export TG_PROVIDER_CACHE=1
 export TG_DEPENDENCY_FETCH_OUTPUT_FROM_STATE=1
 
-declare -a entries=(
-  "${shared_profile}:envs/shared/registry"
-  "${staging_profile}:envs/staging/network"
-  "${staging_profile}:envs/staging/certificates"
-  "${staging_profile}:envs/staging/postgres"
-  "${staging_profile}:envs/staging/cache"
-  "${staging_profile}:envs/staging/storage"
-  "${staging_profile}:envs/staging/messaging"
-  "${staging_profile}:envs/staging/app-config"
-  "${staging_profile}:envs/staging/ingress"
-  "${staging_profile}:envs/staging/backend-service"
-  "${staging_profile}:envs/staging/frontend-cac"
-  "${staging_profile}:envs/staging/frontend-platform"
-  "${staging_profile}:envs/staging/frontend-docs"
-  "${staging_profile}:envs/staging/observability"
-)
+discover_stacks() {
+  local env_prefix="$1"
+  local dir
+
+  for dir in "${repo_root}/${env_prefix}"/*/; do
+    [[ -d "${dir}" ]] || continue
+    [[ -f "${dir}terragrunt.hcl" ]] || continue
+    printf '%s/%s\n' "${env_prefix}" "$(basename "${dir%/}")"
+  done | sort
+}
+
+declare -a entries=()
+while IFS= read -r stack; do
+  entries+=("${shared_profile}:${stack}")
+done < <(discover_stacks "envs/shared")
+
+while IFS= read -r stack; do
+  entries+=("${staging_profile}:${stack}")
+done < <(discover_stacks "envs/staging")
 
 dump_stack_json() {
   local profile="$1"

@@ -3,9 +3,34 @@ output "cluster_name" {
   value       = local.cluster_name
 }
 
+output "cluster_arn" {
+  description = "ECS cluster ARN."
+  value       = aws_ecs_cluster.this.arn
+}
+
 output "service_name" {
   description = "ECS service name."
   value       = local.service_name
+}
+
+output "service_arn" {
+  description = "Backend ECS service ARN."
+  value       = aws_ecs_service.backend.id
+}
+
+output "backend_task_family" {
+  description = "Backend ECS task definition family."
+  value       = local.task_family
+}
+
+output "flyway_task_family" {
+  description = "Flyway ECS task definition family."
+  value       = local.flyway_task_family
+}
+
+output "backend_log_group_arn" {
+  description = "CloudWatch log group ARN for the backend service."
+  value       = aws_cloudwatch_log_group.backend.arn
 }
 
 output "backend_task_definition_arn" {
