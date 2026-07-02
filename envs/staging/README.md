@@ -37,6 +37,7 @@ Before the first backend rollout, run the one-shot Flyway migration task against
 | `frontend-cac` | [frontend-cac/README.md](frontend-cac/README.md) |
 | `frontend-docs` | [frontend-docs/README.md](frontend-docs/README.md) |
 | `frontend-platform` | [frontend-platform/README.md](frontend-platform/README.md) |
+| `github-oidc` | [github-oidc/README.md](github-oidc/README.md) |
 | `ingress` | [ingress/README.md](ingress/README.md) |
 | `messaging` | [messaging/README.md](messaging/README.md) |
 | `network` | [network/README.md](network/README.md) |

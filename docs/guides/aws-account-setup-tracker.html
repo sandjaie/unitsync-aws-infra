@@ -1219,6 +1219,79 @@ https://&lt;tenant&gt;.stg.unitsync.one</pre>
             </ul>
           </div>
         </section>
+
+        <section>
+          <h2>16. CI/CD OIDC Roles And GitHub Environments</h2>
+          <div class="section-body">
+            <div class="callout warning">
+              Target accounts: <code>unitsync-staging</code> and <code>unitsync-production</code>. This creates per-account GitHub OIDC trust + IAM assume-role for keyless CI/CD. Production deploy jobs must run through the GitHub <code>production</code> environment with required reviewer approval.
+            </div>
+            <ul class="checklist">
+              <li class="item">
+                <input type="checkbox" id="cicd-staging-oidc-plan-apply" data-track>
+                <div>
+                  <label for="cicd-staging-oidc-plan-apply">Plan and apply staging GitHub OIDC role</label>
+                  <div class="details">Creates IAM OIDC provider + staging CI/CD role in account <code>928747699841</code>. Trust is restricted to <code>repo:sandjaie/unitsync-aws-infra:environment:staging</code>.</div>
+                  <pre>cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/github-oidc
+AWS_PROFILE=unitsync-staging-admin terragrunt init
+AWS_PROFILE=unitsync-staging-admin terragrunt plan
+AWS_PROFILE=unitsync-staging-admin terragrunt apply</pre>
+                </div>
+              </li>
+              <li class="item">
+                <input type="checkbox" id="cicd-production-oidc-plan-apply" data-track>
+                <div>
+                  <label for="cicd-production-oidc-plan-apply">Plan and apply production GitHub OIDC role</label>
+                  <div class="details">Creates IAM OIDC provider + production CI/CD role in account <code>982503294631</code>. Trust is restricted to <code>repo:sandjaie/unitsync-aws-infra:environment:production</code>.</div>
+                  <pre>cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/production/github-oidc
+AWS_PROFILE=unitsync-production-admin terragrunt init
+AWS_PROFILE=unitsync-production-admin terragrunt plan
+AWS_PROFILE=unitsync-production-admin terragrunt apply</pre>
+                </div>
+              </li>
+              <li class="item">
+                <input type="checkbox" id="cicd-role-arns-captured" data-track>
+                <div>
+                  <label for="cicd-role-arns-captured">Capture role ARNs for GitHub environment variables</label>
+                  <div class="details">Store non-secret role ARNs in GitHub Environment variable <code>AWS_ROLE_ARN</code> for each environment.</div>
+                  <pre># staging role ARN
+cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/github-oidc
+AWS_PROFILE=unitsync-staging-admin terragrunt output -raw role_arn
+
+# production role ARN
+cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/production/github-oidc
+AWS_PROFILE=unitsync-production-admin terragrunt output -raw role_arn</pre>
+                </div>
+              </li>
+              <li class="item">
+                <input type="checkbox" id="cicd-github-environments-configured" data-track>
+                <div>
+                  <label for="cicd-github-environments-configured">Configure GitHub environments and production approval gate</label>
+                  <div class="details">Repository: <code>sandjaie/unitsync-aws-infra</code>. Create <code>staging</code> and <code>production</code> environments. Add <code>AWS_ROLE_ARN</code> to each. For <code>production</code>, enable <em>Required reviewers</em> and add at least one approver.</div>
+                  <pre># Manual UI steps:
+# GitHub repo -> Settings -> Environments
+# 1) Create "staging" environment
+#    - Add variable AWS_ROLE_ARN = &lt;staging role arn&gt;
+# 2) Create "production" environment
+#    - Add variable AWS_ROLE_ARN = &lt;production role arn&gt;
+#    - Enable Required reviewers (approval gate)</pre>
+                  <div class="links">
+                    <a class="pill" href="https://github.com/sandjaie/unitsync-aws-infra/settings/environments" target="_blank" rel="noreferrer">GitHub environments settings</a>
+                  </div>
+                </div>
+              </li>
+              <li class="item">
+                <input type="checkbox" id="cicd-workflow-permissions-verified" data-track>
+                <div>
+                  <label for="cicd-workflow-permissions-verified">Verify workflow uses environment + OIDC permissions</label>
+                  <div class="details">Deploy jobs must include <code>permissions.id-token: write</code> and set <code>environment: staging</code> or <code>environment: production</code> so the AWS trust policy matches.</div>
+                  <pre>cd /Users/sandjaieravi/infra/unitsync-aws-infra
+rg -n "id-token:\\s*write|environment:\\s*(staging|production)|configure-aws-credentials" .github/workflows</pre>
+                </div>
+              </li>
+            </ul>
+          </div>
+        </section>
       </div>
 
       <aside>
