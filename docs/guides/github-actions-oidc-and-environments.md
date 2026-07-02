@@ -7,19 +7,33 @@ This guide completes the CI/CD trust setup for UnitSync AWS infrastructure:
 
 ## 1) Apply AWS stacks
 
+### Staging
+
 ```bash
 cd envs/staging/github-oidc
-terragrunt apply
+AWS_PROFILE=unitsync-staging-admin terragrunt init
+AWS_PROFILE=unitsync-staging-admin terragrunt plan
+AWS_PROFILE=unitsync-staging-admin terragrunt apply
+```
 
-cd ../../production/github-oidc
-terragrunt apply
+### Production (plan now, apply only after explicit approval)
+
+Production resources are apply-deferred per AGENTS.md. Plan and review first; apply only when production infrastructure work is intentionally approved.
+
+```bash
+cd envs/production/github-oidc
+AWS_PROFILE=unitsync-production-admin terragrunt init
+AWS_PROFILE=unitsync-production-admin terragrunt plan
+
+# Stop here until production apply is explicitly approved, then:
+AWS_PROFILE=unitsync-production-admin terragrunt apply
 ```
 
 Collect role ARNs:
 
 ```bash
-cd envs/staging/github-oidc && terragrunt output -raw role_arn
-cd ../../production/github-oidc && terragrunt output -raw role_arn
+cd envs/staging/github-oidc && AWS_PROFILE=unitsync-staging-admin terragrunt output -raw role_arn
+cd ../../production/github-oidc && AWS_PROFILE=unitsync-production-admin terragrunt output -raw role_arn
 ```
 
 ## 2) Configure GitHub Environments

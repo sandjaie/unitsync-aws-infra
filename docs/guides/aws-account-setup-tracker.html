@@ -1239,13 +1239,28 @@ AWS_PROFILE=unitsync-staging-admin terragrunt apply</pre>
                 </div>
               </li>
               <li class="item">
-                <input type="checkbox" id="cicd-production-oidc-plan-apply" data-track>
+                <input type="checkbox" id="cicd-production-oidc-plan" data-track>
                 <div>
-                  <label for="cicd-production-oidc-plan-apply">Plan and apply production GitHub OIDC role</label>
-                  <div class="details">Creates IAM OIDC provider + production CI/CD role in account <code>982503294631</code>. Trust is restricted to <code>repo:sandjaie/unitsync-aws-infra:environment:production</code>.</div>
+                  <label for="cicd-production-oidc-plan">Plan production GitHub OIDC role (plan only)</label>
+                  <div class="details">Review the plan for IAM OIDC provider + production CI/CD role in account <code>982503294631</code>. Trust is restricted to <code>repo:sandjaie/unitsync-aws-infra:environment:production</code>. Do not apply yet.</div>
                   <pre>cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/production/github-oidc
 AWS_PROFILE=unitsync-production-admin terragrunt init
-AWS_PROFILE=unitsync-production-admin terragrunt plan
+AWS_PROFILE=unitsync-production-admin terragrunt plan</pre>
+                </div>
+              </li>
+              <li class="item">
+                <input type="checkbox" id="cicd-production-oidc-approval" data-track>
+                <div>
+                  <label for="cicd-production-oidc-approval">Explicitly approve production OIDC apply</label>
+                  <div class="details">Production resources remain apply-deferred per AGENTS.md. Confirm staging CI/CD is working, the plan is reviewed, and production apply is intentionally approved before continuing.</div>
+                </div>
+              </li>
+              <li class="item">
+                <input type="checkbox" id="cicd-production-oidc-apply" data-track>
+                <div>
+                  <label for="cicd-production-oidc-apply">Apply production GitHub OIDC role (approval required)</label>
+                  <div class="details">Run only after the approval checkbox above is checked. This creates an IAM OIDC provider and CI/CD role with <code>AdministratorAccess</code> in the production account.</div>
+                  <pre>cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/production/github-oidc
 AWS_PROFILE=unitsync-production-admin terragrunt apply</pre>
                 </div>
               </li>

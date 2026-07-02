@@ -25,8 +25,11 @@ GitHub Actions deploy jobs targeting the `production` environment.
 
 ```bash
 cd envs/production/github-oidc
-terragrunt plan
-terragrunt apply
+AWS_PROFILE=unitsync-production-admin terragrunt init
+AWS_PROFILE=unitsync-production-admin terragrunt plan
+
+# Apply only after explicit production approval:
+AWS_PROFILE=unitsync-production-admin terragrunt apply
 ```
 
 ## Live values
