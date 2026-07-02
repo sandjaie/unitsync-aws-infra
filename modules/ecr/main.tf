@@ -75,8 +75,8 @@ resource "aws_ecr_lifecycle_policy" "this" {
   })
 }
 
-# Cross-account pull access. Skipped entirely when no accounts are configured
-# so an empty list never produces an invalid (principal-less) policy.
+# Cross-account workload access (ECS pull + CI push). Skipped entirely when no
+# accounts are configured so an empty list never produces an invalid policy.
 resource "aws_ecr_repository_policy" "cross_account_pull" {
   for_each = length(var.pull_account_ids) > 0 ? local.repositories : {}
 
@@ -86,15 +86,19 @@ resource "aws_ecr_repository_policy" "cross_account_pull" {
     Version = "2012-10-17"
     Statement = [
       {
-        Sid    = "AllowCrossAccountPull"
+        Sid    = "AllowCrossAccountWorkloadAccess"
         Effect = "Allow"
         Principal = {
           AWS = [for id in var.pull_account_ids : "arn:aws:iam::${id}:root"]
         }
         Action = [
-          "ecr:GetDownloadUrlForLayer",
+          "ecr:BatchCheckLayerAvailability",
           "ecr:BatchGetImage",
-          "ecr:BatchCheckLayerAvailability"
+          "ecr:CompleteLayerUpload",
+          "ecr:GetDownloadUrlForLayer",
+          "ecr:InitiateLayerUpload",
+          "ecr:PutImage",
+          "ecr:UploadLayerPart",
         ]
       }
     ]

@@ -1273,6 +1273,35 @@ rg -n "id-token:\\s*write|environment:\\s*staging|configure-aws-credentials" .gi
 # Actions -> staging-aws-oidc-smoke -> Run workflow</pre>
                 </div>
               </li>
+              <li class="item">
+                <input type="checkbox" id="cicd-staging-app-oidc-apply" data-track>
+                <div>
+                  <label for="cicd-staging-app-oidc-apply">Apply staging app-deploy OIDC role (<code>UnitSync</code> repo)</label>
+                  <div class="details">Least-privilege role for <code>sandjaie/UnitSync:environment:staging</code>. Requires <code>backend-service</code> + frontend stacks + shared ECR. Re-apply <code>shared/registry</code> first if ECR push policy is stale.</div>
+                  <pre>cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/shared/registry
+AWS_PROFILE=unitsync-shared-admin terragrunt apply
+
+cd ../../staging/github-oidc-app-deploy
+AWS_PROFILE=unitsync-staging-admin terragrunt init
+AWS_PROFILE=unitsync-staging-admin terragrunt plan
+AWS_PROFILE=unitsync-staging-admin terragrunt apply</pre>
+                </div>
+              </li>
+              <li class="item">
+                <input type="checkbox" id="cicd-unitsync-github-environment" data-track>
+                <div>
+                  <label for="cicd-unitsync-github-environment">Configure <code>staging</code> environment in <code>sandjaie/UnitSync</code></label>
+                  <div class="details">Separate from the infra repo environment. Set <code>AWS_ROLE_ARN</code> from the app-deploy role output.</div>
+                  <pre>cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/github-oidc-app-deploy
+AWS_PROFILE=unitsync-staging-admin terragrunt output -raw role_arn
+
+# GitHub UI (UnitSync repo):
+# Settings -> Environments -> staging -> AWS_ROLE_ARN</pre>
+                  <div class="links">
+                    <a class="pill" href="https://github.com/sandjaie/UnitSync/settings/environments" target="_blank" rel="noreferrer">UnitSync GitHub environments</a>
+                  </div>
+                </div>
+              </li>
             </ul>
 
             <div class="callout warning" style="margin-top: 16px;">

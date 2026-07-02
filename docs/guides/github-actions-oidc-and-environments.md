@@ -57,22 +57,36 @@ So app deploy workflows belong in **`~/dev/unitsync`**, but AWS must provision a
 | Apply staging OIDC (infra role) | `unitsync-aws-infra` | Done |
 | GitHub Environment `staging` + `AWS_ROLE_ARN` | `unitsync-aws-infra` | Done |
 | OIDC smoke workflow | `unitsync-aws-infra` | Ready (`staging-aws-oidc-smoke.yml`) |
-| App deploy OIDC role (ECR/ECS/S3/CloudFront) | `unitsync-aws-infra` (IaC) → used by `UnitSync` workflows | **Next** |
+| App deploy OIDC role (ECR/ECS/S3/CloudFront) | `unitsync-aws-infra` (IaC) → used by `UnitSync` workflows | **Next** — `envs/staging/github-oidc-app-deploy` |
 | GitHub Environment `staging` + `AWS_ROLE_ARN` | `sandjaie/UnitSync` | **Next** (separate from infra repo env) |
 | `deploy-backend.yml` / `deploy-frontends.yml` | `sandjaie/UnitSync` | Planned — see app `docs/infra/aws/aws-architecture.md` §7 |
 
 Each GitHub repository has **its own** Environments settings. Setting `AWS_ROLE_ARN` on `unitsync-aws-infra` does not apply to `UnitSync` — configure both when both roles exist.
 
-### App deploy role (planned)
+### App deploy role (staging — apply after backend + frontends)
 
 Per the app architecture doc, the UnitSync deploy role should be least-privilege (not `AdministratorAccess`):
 
 - ECR push to shared registry (`backend-api`, `migrate`)
-- `ecs:RunTask` (Flyway migrate) + `ecs:UpdateService` (backend rollout)
-- `s3:PutObject` on staging media/uploads/reports + frontend buckets
-- `cloudfront:CreateInvalidation` on staging distributions
+- `ecs:RegisterTaskDefinition`, `ecs:UpdateService`, `ecs:RunTask`
+- `iam:PassRole` scoped to ECS task + execution roles
+- `s3:PutObject` on frontend SPA buckets
+- `cloudfront:CreateInvalidation` on frontend distributions
 
-Infra scaffolding for this will be a separate Terragrunt stack (e.g. `envs/staging/github-oidc-app` or extended module inputs) with `github_repo = "UnitSync"`. Until that exists, keep using DigitalOcean workflows (`develop-images.yml`, `release-images.yml`) for app images.
+Infra stack: `envs/staging/github-oidc-app-deploy`
+
+```bash
+cd envs/staging/github-oidc-app-deploy
+AWS_PROFILE=unitsync-staging-admin terragrunt init
+AWS_PROFILE=unitsync-staging-admin terragrunt plan
+AWS_PROFILE=unitsync-staging-admin terragrunt apply
+
+AWS_PROFILE=unitsync-staging-admin terragrunt output -raw role_arn
+```
+
+Set that ARN as **`AWS_ROLE_ARN`** on the **`staging` GitHub Environment in `sandjaie/UnitSync`** (separate from the infra repo environment).
+
+Re-apply `envs/shared/registry` if ECR cross-account push policy was not updated yet (workload accounts can push images for CI).
 
 ## Architecture
 
@@ -379,6 +393,12 @@ repo:sandjaie/unitsync-aws-infra:environment:production
 - [aws-architecture-implementation-guide.md](aws-architecture-implementation-guide.md) — full infra stack apply order
 - [App AWS architecture §7 CI/CD](https://github.com/sandjaie/UnitSync/blob/develop/docs/infra/aws/aws-architecture.md) — deploy workflows and `aws-ops.sh` (in `~/dev/unitsync`)
 - [naming-conventions.md](../design/naming-conventions.md) — IAM role naming pattern
+
+## Task definition ownership (Epic 62 Phase B)
+
+The backend and Flyway ECS task definitions use `lifecycle { ignore_changes = [container_definitions] }` in `modules/ecs-service`. Terraform seeds the task-def **shape** once; the **UnitSync** deploy pipeline registers new revisions (image digest/tag) via `aws ecs register-task-definition`. Without `ignore_changes`, the next `terragrunt apply` would revert a deployed image back to the seed tag in `env.hcl`.
+
+When changing task-def shape (secrets map, cpu/mem, log config), temporarily remove `ignore_changes`, apply, then restore it — or accept one deliberate revert window.
 
 ## References
 

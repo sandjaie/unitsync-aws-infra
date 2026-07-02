@@ -35,7 +35,7 @@ variable "tags" {
 }
 
 variable "pull_account_ids" {
-  description = "AWS account IDs allowed to pull images from this ECR repository."
+  description = "AWS account IDs allowed to pull and push images from/to this ECR repository (ECS pull + CI push)."
   type        = list(string)
   default     = []
 }

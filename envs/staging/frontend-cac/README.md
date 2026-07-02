@@ -11,7 +11,7 @@ Shared-account Route 53 stack consumes `dns_target` when implemented. Until then
 
 ## Downstream
 
-None within this environment.
+`github-oidc-app-deploy`.
 
 ## Outputs
 
@@ -20,6 +20,8 @@ None within this environment.
 | `bucket_name` | CAC SPA bucket name. |
 | `cloudfront_domain_name` | CAC CloudFront domain name. |
 | `cloudfront_hosted_zone_id` | CAC CloudFront hosted zone ID for Route 53 alias records. |
+| `distribution_arn` | CAC CloudFront distribution ARN. |
+| `distribution_id` | CAC CloudFront distribution ID. |
 | `dns_target` | DNS target that the shared-account DNS stack should publish. |
 
 ## Apply

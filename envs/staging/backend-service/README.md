@@ -22,14 +22,21 @@ Image tags come from `env.hcl`: `backend_image_tag`, `flyway_image_tag`.
 
 ## Downstream
 
-`observability`.
+`github-oidc-app-deploy`, `observability`.
 
 ## Outputs
 
 | Output | Description |
 | --- | --- |
+| `backend_log_group_arn` | CloudWatch log group ARN for the backend service. |
+| `backend_task_family` | Backend ECS task definition family. |
+| `ecs_cluster_arn` | ECS cluster ARN. |
 | `ecs_cluster_name` | ECS cluster name. |
+| `ecs_execution_role_arn` | ECS task execution role ARN. |
+| `ecs_service_arn` | Backend ECS service ARN. |
 | `ecs_service_name` | ECS service name. |
+| `ecs_task_role_arn` | ECS task role ARN. |
+| `flyway_task_family` | Flyway ECS task definition family. |
 
 ## Apply
 

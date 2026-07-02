@@ -13,6 +13,16 @@ output "cloudfront_hosted_zone_id" {
   value       = module.cac_spa.cloudfront_hosted_zone_id
 }
 
+output "distribution_id" {
+  description = "CAC CloudFront distribution ID."
+  value       = module.cac_spa.distribution_id
+}
+
+output "distribution_arn" {
+  description = "CAC CloudFront distribution ARN."
+  value       = module.cac_spa.distribution_arn
+}
+
 output "dns_target" {
   description = "DNS target that the shared-account DNS stack should publish."
   value = {

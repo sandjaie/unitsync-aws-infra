@@ -13,6 +13,16 @@ output "cloudfront_hosted_zone_id" {
   value       = module.docs_site.cloudfront_hosted_zone_id
 }
 
+output "distribution_id" {
+  description = "Docs site CloudFront distribution ID."
+  value       = module.docs_site.distribution_id
+}
+
+output "distribution_arn" {
+  description = "Docs site CloudFront distribution ARN."
+  value       = module.docs_site.distribution_arn
+}
+
 output "dns_target" {
   description = "DNS target that the shared-account DNS stack should publish."
   value = {

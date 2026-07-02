@@ -13,6 +13,16 @@ output "cloudfront_hosted_zone_id" {
   value       = module.admin_spa.cloudfront_hosted_zone_id
 }
 
+output "distribution_id" {
+  description = "Platform admin CloudFront distribution ID."
+  value       = module.admin_spa.distribution_id
+}
+
+output "distribution_arn" {
+  description = "Platform admin CloudFront distribution ARN."
+  value       = module.admin_spa.distribution_arn
+}
+
 output "dns_target" {
   description = "DNS target that the shared-account DNS stack should publish."
   value = {

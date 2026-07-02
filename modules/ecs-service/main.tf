@@ -388,6 +388,15 @@ resource "aws_ecs_task_definition" "backend" {
     Stack     = "backend-service"
     Component = "ecs-task"
   })
+
+  lifecycle {
+    # The image tag is a release pointer owned by the UnitSync app repo deploy
+    # pipeline (Epic 62 Phase B), which registers new revisions on every deploy.
+    # Terraform owns the task-def shape (cpu/mem, secrets, roles, log config),
+    # not the running image. Without this, terragrunt apply reverts the deployed
+    # revision to the seed tag from env.hcl.
+    ignore_changes = [container_definitions]
+  }
 }
 
 resource "aws_ecs_service" "backend" {
@@ -535,4 +544,8 @@ resource "aws_ecs_task_definition" "flyway" {
     Stack     = "backend-service"
     Component = "ecs-task"
   })
+
+  lifecycle {
+    ignore_changes = [container_definitions]
+  }
 }
