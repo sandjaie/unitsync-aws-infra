@@ -18,7 +18,7 @@ locals {
   # greenvalley.app.unitsync.one and lakepark.app.unitsync.one.
   cac_domain_name   = "*.app.unitsync.one"
   admin_domain_name = "platform.unitsync.one"
-  docs_domain_name  = "docs.unitsync.one"
+  docs_domain_name  = "docs-site.unitsync.one"
 
   route53_hosted_zone_id = "Z05283552HR935E24242D"
   shared_dns_aws_profile = "unitsync-shared-admin"

@@ -1135,8 +1135,8 @@ AWS_PROFILE=unitsync-staging-admin terragrunt apply</pre>
               <li class="item">
                 <input type="checkbox" id="staging-frontend-docs-apply" data-track>
                 <div>
-                  <label for="staging-frontend-docs-apply">Create staging docs frontend</label>
-                  <div class="details">Creates the docs site S3 origin and CloudFront distribution for <code>docs.stg.unitsync.one</code>.</div>
+                  <label for="staging-frontend-docs-apply">Create staging docs-site frontend</label>
+                  <div class="details">Creates the docs-site S3 origin and CloudFront distribution for <code>docs-site.stg.unitsync.one</code>. Keep <code>docs.stg.unitsync.one</code> on Cloudflare Pages (external to this repo).</div>
                   <pre>cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/frontend-docs
 AWS_PROFILE=unitsync-staging-admin terragrunt init
 AWS_PROFILE=unitsync-staging-admin terragrunt plan
@@ -1155,6 +1155,9 @@ AWS_PROFILE=unitsync-shared-admin
 api.stg.unitsync.one
 *.stg.unitsync.one
 platform.stg.unitsync.one
+docs-site.stg.unitsync.one
+
+# External (Cloudflare Pages), not managed by this stack:
 docs.stg.unitsync.one</pre>
                 </div>
               </li>
@@ -1195,7 +1198,7 @@ AWS_PROFILE=unitsync-staging-admin terragrunt apply</pre>
                   <div class="details">Confirm CloudFront, DNS, TLS, and S3 origins work for CAC, Platform, and Docs.</div>
                   <pre># Browser checks:
 https://platform.stg.unitsync.one
-https://docs.stg.unitsync.one
+https://docs-site.stg.unitsync.one
 https://&lt;tenant&gt;.stg.unitsync.one</pre>
                 </div>
               </li>

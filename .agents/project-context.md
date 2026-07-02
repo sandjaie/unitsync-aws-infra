@@ -7,7 +7,7 @@ UnitSync is a multi-tenant application. CAC tenant communities resolve by hostna
 - Staging CAC tenants: `*.stg.unitsync.one`
 - Production CAC tenants: `*.app.unitsync.one`
 
-Reserved labels include `api`, `platform`, `docs`, `www`, `admin`, `support`, `status`, `app`, and `stg`.
+Reserved labels include `api`, `platform`, `docs`, `docs-site`, `www`, `admin`, `support`, `status`, `app`, and `stg`.
 
 Primary surfaces:
 
@@ -16,7 +16,7 @@ Primary surfaces:
 | Backend API         | `api.stg.unitsync.one`      | `api.unitsync.one`      |
 | CAC tenant frontend | `*.stg.unitsync.one`        | `*.app.unitsync.one`    |
 | Platform portal     | `platform.stg.unitsync.one` | `platform.unitsync.one` |
-| Docs site           | `docs.stg.unitsync.one`     | `docs.unitsync.one`     |
+| Docs site           | `docs-site.stg.unitsync.one`     | `docs-site.unitsync.one`     |
 
 ## AWS Accounts
 

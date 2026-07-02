@@ -3,8 +3,10 @@
 **Status:** Planning guide  
 **Date:** 2026-06-20  
 **Core app path:** `~/dev/unitsync/docs-site`  
-**Staging URL:** `docs.stg.unitsync.one`  
-**Production URL:** `docs.unitsync.one`
+**Staging URL:** `docs-site.stg.unitsync.one`  
+**Production URL:** `docs-site.unitsync.one`
+
+`docs.stg.unitsync.one` is hosted on Cloudflare Pages and is not managed by this repo.
 
 ## Decision
 
@@ -22,7 +24,7 @@ A container image is optional for CI build consistency. If created in the core r
 
 | Concern | Staging | Production |
 | --- | --- | --- |
-| Domain | `docs.stg.unitsync.one` | `docs.unitsync.one` |
+| Domain | `docs-site.stg.unitsync.one` | `docs-site.unitsync.one` |
 | Build command | `npm run docs:build` | `npm run docs:build` |
 | Artifact path | `docs-site/build/` | `docs-site/build/` |
 | Runtime | S3 + CloudFront | S3 + CloudFront |
@@ -49,8 +51,8 @@ test -f docs-site/build/index.html
 ## Phase 2: Infra Scaffold Contract
 
 1. Add `docs_domain_name` to each environment:
-   - staging: `docs.stg.unitsync.one`
-   - production: `docs.unitsync.one`
+   - staging: `docs-site.stg.unitsync.one`
+   - production: `docs-site.unitsync.one`
 2. Add a docs ACM certificate output in the `certificates` stack.
 3. Add a docs S3 + CloudFront instance in the `frontend-docs` stack.
 4. Output docs DNS targets for the shared-account DNS stack.
@@ -69,7 +71,7 @@ us-stg-us-east-1-certificate-docs-gbl-01
 1. Create the docs ACM certificate in `us-east-1`.
 2. Publish ACM DNS validation records from the shared Route 53 account.
 3. Create the CloudFront distribution after the certificate is issued.
-4. Publish `docs.stg.unitsync.one` as an alias to the docs CloudFront distribution.
+4. Publish `docs-site.stg.unitsync.one` as an alias to the docs CloudFront distribution.
 5. Repeat for production only during the approved production rollout.
 
 Important boundary:
@@ -97,12 +99,12 @@ aws cloudfront create-invalidation --distribution-id <docs_distribution_id> --pa
 
 ## Phase 5: Staging Verification
 
-1. Open `https://docs.stg.unitsync.one`.
+1. Open `https://docs-site.stg.unitsync.one`.
 2. Confirm deep links load directly, not only through client navigation.
 3. Confirm `404.html` is served correctly.
 4. Confirm static assets load with cache-friendly headers.
 5. Confirm no private S3 object is publicly readable except through CloudFront.
-6. Confirm CloudFront uses the `docs.stg.unitsync.one` certificate.
+6. Confirm CloudFront uses the `docs-site.stg.unitsync.one` certificate.
 
 ## Phase 6: Production Rollout
 
@@ -112,7 +114,7 @@ aws cloudfront create-invalidation --distribution-id <docs_distribution_id> --pa
 4. Create production certificate validation records in the shared account.
 5. Apply production only after explicit approval.
 6. Build and sync the production docs artifact.
-7. Verify `https://docs.unitsync.one`.
+7. Verify `https://docs-site.unitsync.one`.
 
 ## Future Options
 

@@ -45,7 +45,7 @@ Domain model:
 | Backend API     | `api.stg.unitsync.one`      | `api.unitsync.one`      |
 | CAC tenants     | `*.stg.unitsync.one`        | `*.app.unitsync.one`    |
 | Platform portal | `platform.stg.unitsync.one` | `platform.unitsync.one` |
-| Docs site       | `docs.stg.unitsync.one`     | `docs.unitsync.one`     |
+| Docs site       | `docs-site.stg.unitsync.one`     | `docs-site.unitsync.one`     |
 
 ## Phase 0: Local Tooling
 
@@ -180,6 +180,7 @@ Reserved tenant labels:
 api
 platform
 docs
+docs-site
 www
 admin
 support
@@ -348,7 +349,7 @@ Staging certificates:
 api.stg.unitsync.one
 *.stg.unitsync.one
 platform.stg.unitsync.one
-docs.stg.unitsync.one
+docs-site.stg.unitsync.one
 ```
 
 Production certificates:
@@ -357,7 +358,7 @@ Production certificates:
 api.unitsync.one
 *.app.unitsync.one
 platform.unitsync.one
-docs.unitsync.one
+docs-site.unitsync.one
 ```
 
 Plan and apply staging certificates:
@@ -775,7 +776,7 @@ Records to publish for staging:
 | `api.stg.unitsync.one`      | API ALB alias             |
 | `*.stg.unitsync.one`        | CAC CloudFront alias      |
 | `platform.stg.unitsync.one` | Platform CloudFront alias |
-| `docs.stg.unitsync.one`     | Docs CloudFront alias     |
+| `docs-site.stg.unitsync.one`     | Docs CloudFront alias     |
 
 Records to publish for production later:
 
@@ -784,7 +785,7 @@ Records to publish for production later:
 | `api.unitsync.one`      | API ALB alias             |
 | `*.app.unitsync.one`    | CAC CloudFront alias      |
 | `platform.unitsync.one` | Platform CloudFront alias |
-| `docs.unitsync.one`     | Docs CloudFront alias     |
+| `docs-site.unitsync.one`     | Docs CloudFront alias     |
 
 Gate:
 
@@ -836,7 +837,7 @@ Smoke checks:
 ```bash
 curl -I https://api.stg.unitsync.one/healthz
 curl -I https://platform.stg.unitsync.one
-curl -I https://docs.stg.unitsync.one
+curl -I https://docs-site.stg.unitsync.one
 curl -I https://greenvalley.stg.unitsync.one
 ```
 

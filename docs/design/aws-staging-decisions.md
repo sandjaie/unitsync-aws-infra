@@ -40,9 +40,10 @@ out under **Core action**.
   `docs.stg.unitsync.one` runs on **Cloudflare Pages**. Both were replicated
   as-is into Route 53 to avoid an outage during the NS cutover. Decision: the
   DigitalOcean droplet is being decommissioned in favor of this AWS stack, so
-  these bridge records are intentionally temporary and get overwritten by
-  `ingress`/`frontend-cac`/`frontend-platform`/`frontend-docs` outputs as each
-  is applied — no need to preserve them further. Operational steps:
+  wildcard/ALB/platform bridge records are intentionally temporary and get
+  overwritten by `ingress`/`frontend-cac`/`frontend-platform` outputs as each is
+  applied. `docs.stg.unitsync.one` remains Cloudflare-managed; AWS docs frontend
+  in this repo uses `docs-site.stg.unitsync.one`. Operational steps:
   `envs/staging/certificates/README.md` (section *Registrar cutover deferred*).
 
 ## 3. SQS + EventBridge are inert for staging

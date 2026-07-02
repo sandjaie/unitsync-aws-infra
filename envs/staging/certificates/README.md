@@ -2,13 +2,13 @@
 
 ACM certificates for the API ALB (`ap-south-1`) and CloudFront frontends (`us-east-1`).
 
-Domains from `env.hcl`: `api.stg.unitsync.one`, `*.stg.unitsync.one`, `platform.stg.unitsync.one`, `docs.stg.unitsync.one`.
+Domains from `env.hcl`: `api.stg.unitsync.one`, `*.stg.unitsync.one`, `platform.stg.unitsync.one`, `docs-site.stg.unitsync.one`.
 
 DNS validation records must be published in the **shared-account** Route 53 hosted zone using `certificate_validation_options` after apply.
 
 ### Registrar cutover deferred (Namecheap → Route 53)
 
-**Status (2026-07-01, done):** Nameservers for `unitsync.one` were switched at Namecheap to the shared-account Route 53 hosted zone (`Z05283552HR935E24242D`) and fully propagated the same day (confirmed `NS_FULLY_SWITCHED` against 8.8.8.8/1.1.1.1/9.9.9.9). All four staging ACM certificates (`api`, `platform`, `cac-wildcard`, `docs`) reached `ISSUED` immediately after. `unitsync.one` also hosts the live marketing site (Vercel) and company email (Zoho + Resend/SES); those Namecheap records were replicated into the Route 53 zone so the cutover is safe. Zoho (inbound mail) SPF lives at the apex and Resend (outbound app mail, via SES) SPF lives at the `send` subdomain, so there is no duplicate-SPF-per-host conflict:
+**Status (2026-07-01, done):** Nameservers for `unitsync.one` were switched at Namecheap to the shared-account Route 53 hosted zone (`Z05283552HR935E24242D`) and fully propagated the same day (confirmed `NS_FULLY_SWITCHED` against 8.8.8.8/1.1.1.1/9.9.9.9). Staging ACM certificates reached `ISSUED` after DNS validation. `unitsync.one` also hosts the live marketing site (Vercel) and company email (Zoho + Resend/SES); those Namecheap records were replicated into the Route 53 zone so the cutover is safe. Zoho (inbound mail) SPF lives at the apex and Resend (outbound app mail, via SES) SPF lives at the `send` subdomain, so there is no duplicate-SPF-per-host conflict:
 
 | Type | Name | Purpose |
 | --- | --- | --- |
@@ -22,9 +22,9 @@ DNS validation records must be published in the **shared-account** Route 53 host
 | `TXT` | `send.unitsync.one` | Resend SPF (`amazonses.com`) |
 | `TXT` | `resend._domainkey.unitsync.one` | Resend DKIM key |
 
-**Pre-AWS staging bridge (temporary, decision):** the current staging environment (`*.stg.unitsync.one`, e.g. `greenvalley.stg.unitsync.one`) runs on a **DigitalOcean droplet**, and `docs.stg.unitsync.one` runs on **Cloudflare Pages**. Both were replicated as-is into Route 53 (`*.stg.unitsync.one` A → the droplet IP, `docs.stg.unitsync.one` CNAME → `unitsync-docs.pages.dev`) purely to avoid an outage during the NS cutover. Decision: the DigitalOcean droplet is being decommissioned in favor of this AWS stack, so these bridge records are intentionally temporary — `ingress` (for `api.stg`), `frontend-cac` (for the `*.stg` wildcard), `frontend-platform` (for `platform.stg`), and `frontend-docs` (for `docs.stg`) will each overwrite their respective record with the real AWS target once applied. No need to preserve the DigitalOcean/Cloudflare Pages records beyond that point.
+**Pre-AWS staging bridge (temporary, decision):** the current staging environment (`*.stg.unitsync.one`, e.g. `greenvalley.stg.unitsync.one`) runs on a **DigitalOcean droplet**, and `docs.stg.unitsync.one` runs on **Cloudflare Pages**. Both were replicated as-is into Route 53 (`*.stg.unitsync.one` A → the droplet IP, `docs.stg.unitsync.one` CNAME → `unitsync-docs.pages.dev`) purely to avoid an outage during the NS cutover. Decision: the DigitalOcean droplet is being decommissioned in favor of this AWS stack, so wildcard/ALB/platform bridge records are intentionally temporary and get overwritten by `ingress`/`frontend-cac`/`frontend-platform` outputs as each is applied. `docs.stg.unitsync.one` remains Cloudflare-managed; this AWS repo manages `docs-site.stg.unitsync.one` instead.
 
-All four staging ACM certificates are `ISSUED`.
+Staging ACM certificates are `ISSUED`.
 
 Route 53 nameservers (set at Namecheap):
 
@@ -35,7 +35,7 @@ ns-56.awsdns-07.com
 ns-697.awsdns-23.net
 ```
 
-Cutover checklist: (1) ~~copy any still-needed Namecheap records into the shared hosted zone~~ — done, see tables above, (2) ~~set custom nameservers at Namecheap to the 4 values above~~ — done, (3) ~~verify with `dig +short NS unitsync.one` until fully propagated~~ — done, (4) ~~wait for ACM `ISSUED`~~ — done, all four certificates issued, (5) publish staging app alias records from `ingress` and frontend outputs (replacing the temporary bridge records above) — remaining, gated on each stack's apply. See [aws-staging-decisions.md](../../../docs/design/aws-staging-decisions.md) §2.
+Cutover checklist: (1) ~~copy any still-needed Namecheap records into the shared hosted zone~~ — done, see tables above, (2) ~~set custom nameservers at Namecheap to the 4 values above~~ — done, (3) ~~verify with `dig +short NS unitsync.one` until fully propagated~~ — done, (4) ~~wait for ACM `ISSUED`~~ — done, all certificates issued, (5) publish staging app alias records from `ingress` and frontend outputs (replacing the temporary bridge records above) — remaining, gated on each stack's apply. See [aws-staging-decisions.md](../../../docs/design/aws-staging-decisions.md) §2.
 
 <!-- BEGIN_STACK_DOCS -->
 ## Depends on
