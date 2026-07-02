@@ -121,24 +121,32 @@ data "aws_iam_policy_document" "app_deploy" {
     }
   }
 
-  statement {
-    sid    = "FrontendBucketDeploy"
-    effect = "Allow"
-    actions = [
-      "s3:DeleteObject",
-      "s3:ListBucket",
-      "s3:PutObject",
-    ]
-    resources = var.frontend_bucket_object_arns
+  dynamic "statement" {
+    for_each = var.enable_frontend_deploy && length(var.frontend_bucket_object_arns) > 0 ? [1] : []
+
+    content {
+      sid    = "FrontendBucketDeploy"
+      effect = "Allow"
+      actions = [
+        "s3:DeleteObject",
+        "s3:ListBucket",
+        "s3:PutObject",
+      ]
+      resources = var.frontend_bucket_object_arns
+    }
   }
 
-  statement {
-    sid    = "CloudFrontInvalidate"
-    effect = "Allow"
-    actions = [
-      "cloudfront:CreateInvalidation",
-    ]
-    resources = var.cloudfront_distribution_arns
+  dynamic "statement" {
+    for_each = var.enable_frontend_deploy && length(var.cloudfront_distribution_arns) > 0 ? [1] : []
+
+    content {
+      sid    = "CloudFrontInvalidate"
+      effect = "Allow"
+      actions = [
+        "cloudfront:CreateInvalidation",
+      ]
+      resources = var.cloudfront_distribution_arns
+    }
   }
 
   statement {

@@ -89,14 +89,22 @@ variable "ecs_task_role_arn" {
   type        = string
 }
 
+variable "enable_frontend_deploy" {
+  description = "Grant S3 frontend bucket and CloudFront invalidation permissions. Set true after frontend stacks are applied."
+  type        = bool
+  default     = false
+}
+
 variable "frontend_bucket_names" {
-  description = "Frontend SPA S3 bucket names."
+  description = "Frontend SPA S3 bucket names. Required when enable_frontend_deploy is true."
   type        = list(string)
+  default     = []
 }
 
 variable "cloudfront_distribution_arns" {
-  description = "CloudFront distribution ARNs for invalidation."
+  description = "CloudFront distribution ARNs for invalidation. Omit (empty list) until distributions exist."
   type        = list(string)
+  default     = []
 }
 
 variable "backend_log_group_arn" {

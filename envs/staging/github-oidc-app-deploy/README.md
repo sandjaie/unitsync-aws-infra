@@ -7,9 +7,9 @@ Terragrunt stack.
 
 - `shared/registry` — `migrate_repository_arn,`, `repository_arn,`
 - `staging/backend-service` — `backend_log_group_arn`, `backend_task_family`, `ecs_cluster_arn`, `ecs_execution_role_arn`, `ecs_service_arn`, `ecs_task_role_arn`, `flyway_task_family`
-- `staging/frontend-cac` — `bucket_name,`, `distribution_arn,`
-- `staging/frontend-docs` — `bucket_name,`, `distribution_arn,`
-- `staging/frontend-platform` — `bucket_name,`, `distribution_arn,`
+- `staging/frontend-cac`
+- `staging/frontend-docs`
+- `staging/frontend-platform`
 
 ## Downstream
 

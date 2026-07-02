@@ -30,32 +30,36 @@ dependency "backend_service" {
   }
 }
 
-dependency "frontend_cac" {
-  config_path = "../frontend-cac"
-
-  mock_outputs = {
-    bucket_name      = "us-stg-ap-south-1-s3-cac-gbl-01"
-    distribution_arn = "arn:aws:cloudfront::928747699841:distribution/E123CACSTAGING"
-  }
-}
-
-dependency "frontend_platform" {
-  config_path = "../frontend-platform"
-
-  mock_outputs = {
-    bucket_name      = "us-stg-ap-south-1-s3-platform-admin-gbl-01"
-    distribution_arn = "arn:aws:cloudfront::928747699841:distribution/E123PLATSTAGING"
-  }
-}
-
-dependency "frontend_docs" {
-  config_path = "../frontend-docs"
-
-  mock_outputs = {
-    bucket_name      = "us-stg-ap-south-1-s3-docs-gbl-01"
-    distribution_arn = "arn:aws:cloudfront::928747699841:distribution/E123DOCSSTAGING"
-  }
-}
+# Frontend stacks not applied yet (CloudFront account gate). When ready:
+#   1. Uncomment the three dependency blocks below
+#   2. Set enable_frontend_deploy = true
+#   3. Wire frontend_bucket_names and cloudfront_distribution_arns from dependency outputs
+# dependency "frontend_cac" {
+#   config_path = "../frontend-cac"
+#
+#   mock_outputs = {
+#     bucket_name      = "us-stg-ap-south-1-s3-cac-gbl-01"
+#     distribution_arn = "arn:aws:cloudfront::928747699841:distribution/E123CACSTAGING"
+#   }
+# }
+#
+# dependency "frontend_platform" {
+#   config_path = "../frontend-platform"
+#
+#   mock_outputs = {
+#     bucket_name      = "us-stg-ap-south-1-s3-platform-admin-gbl-01"
+#     distribution_arn = "arn:aws:cloudfront::928747699841:distribution/E123PLATSTAGING"
+#   }
+# }
+#
+# dependency "frontend_docs" {
+#   config_path = "../frontend-docs"
+#
+#   mock_outputs = {
+#     bucket_name      = "us-stg-ap-south-1-s3-docs-gbl-01"
+#     distribution_arn = "arn:aws:cloudfront::928747699841:distribution/E123DOCSSTAGING"
+#   }
+# }
 
 terraform {
   source = "${include.root.locals.module_source_prefix}/github-oidc-app-deploy${include.root.locals.module_source_suffix}"
@@ -80,15 +84,10 @@ inputs = merge(local.env_config.locals.common_inputs, {
   ecs_task_role_arn      = dependency.backend_service.outputs.ecs_task_role_arn
   backend_log_group_arn  = dependency.backend_service.outputs.backend_log_group_arn
 
-  frontend_bucket_names = [
-    dependency.frontend_cac.outputs.bucket_name,
-    dependency.frontend_platform.outputs.bucket_name,
-    dependency.frontend_docs.outputs.bucket_name,
-  ]
+  # Set true after frontend stacks apply; uncomment frontend dependencies above
+  # and wire bucket/distribution ARNs from dependency outputs.
+  enable_frontend_deploy = false
 
-  cloudfront_distribution_arns = [
-    dependency.frontend_cac.outputs.distribution_arn,
-    dependency.frontend_platform.outputs.distribution_arn,
-    dependency.frontend_docs.outputs.distribution_arn,
-  ]
+  frontend_bucket_names        = []
+  cloudfront_distribution_arns = []
 })
