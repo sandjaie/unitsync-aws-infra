@@ -432,6 +432,14 @@ resource "aws_ecs_service" "backend" {
   # runbook step (decision G5) could not actually run first. Gate the service
   # on a successful migration run instead of relying on operator sequencing.
   depends_on = [null_resource.flyway_migrate]
+
+  lifecycle {
+    # Codex PR#11 (P2): ignore_changes on the task definition alone does not
+    # stop apply from resetting the service pointer after CI registers a new
+    # revision and updates the service. The deploy pipeline owns the running
+    # task definition revision; Terraform owns everything else on the service.
+    ignore_changes = [task_definition]
+  }
 }
 
 # One-shot RunTask + wait, executed during `tofu apply` against the freshly

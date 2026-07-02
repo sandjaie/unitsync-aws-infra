@@ -401,7 +401,7 @@ repo:sandjaie/unitsync-aws-infra:environment:production
 
 ## Task definition ownership (Epic 62 Phase B)
 
-The backend and Flyway ECS task definitions use `lifecycle { ignore_changes = [container_definitions] }` in `modules/ecs-service`. Terraform seeds the task-def **shape** once; the **UnitSync** deploy pipeline registers new revisions (image digest/tag) via `aws ecs register-task-definition`. Without `ignore_changes`, the next `terragrunt apply` would revert a deployed image back to the seed tag in `env.hcl`.
+The backend and Flyway ECS task definitions use `lifecycle { ignore_changes = [container_definitions] }` in `modules/ecs-service`. The backend ECS **service** also ignores `task_definition` changes so a deploy pipeline can point the service at a CI-registered revision without the next `terragrunt apply` reverting it. Terraform seeds the task-def **shape** once; the **UnitSync** deploy pipeline registers new revisions (image digest/tag) via `aws ecs register-task-definition` and updates the service.
 
 When changing task-def shape (secrets map, cpu/mem, log config), temporarily remove `ignore_changes`, apply, then restore it — or accept one deliberate revert window.
 
