@@ -75,7 +75,12 @@ Per the app architecture doc, the UnitSync deploy role should be least-privilege
 
 Infra stack: `envs/staging/github-oidc-app-deploy`
 
+Does not depend on frontend stacks (CloudFront account gate). Backend deploy permissions (ECR/ECS) apply immediately; CloudFront invalidation permissions are added later when distributions exist.
+
 ```bash
+# ECR push policy first (if not already applied)
+cd envs/shared/registry && AWS_PROFILE=unitsync-shared-admin terragrunt apply
+
 cd envs/staging/github-oidc-app-deploy
 AWS_PROFILE=unitsync-staging-admin terragrunt init
 AWS_PROFILE=unitsync-staging-admin terragrunt plan
@@ -86,7 +91,7 @@ AWS_PROFILE=unitsync-staging-admin terragrunt output -raw role_arn
 
 Set that ARN as **`AWS_ROLE_ARN`** on the **`staging` GitHub Environment in `sandjaie/UnitSync`** (separate from the infra repo environment).
 
-Re-apply `envs/shared/registry` if ECR cross-account push policy was not updated yet (workload accounts can push images for CI).
+After frontend stacks apply, set `enable_frontend_deploy = true`, uncomment the frontend dependencies in `envs/staging/github-oidc-app-deploy/terragrunt.hcl`, wire bucket and distribution ARNs from dependency outputs, and re-apply.
 
 ## Architecture
 

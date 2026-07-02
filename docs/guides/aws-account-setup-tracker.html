@@ -1277,7 +1277,7 @@ rg -n "id-token:\\s*write|environment:\\s*staging|configure-aws-credentials" .gi
                 <input type="checkbox" id="cicd-staging-app-oidc-apply" data-track>
                 <div>
                   <label for="cicd-staging-app-oidc-apply">Apply staging app-deploy OIDC role (<code>UnitSync</code> repo)</label>
-                  <div class="details">Least-privilege role for <code>sandjaie/UnitSync:environment:staging</code>. Requires <code>backend-service</code> + frontend stacks + shared ECR. Re-apply <code>shared/registry</code> first if ECR push policy is stale.</div>
+                  <div class="details">Least-privilege role for <code>sandjaie/UnitSync:environment:staging</code>. Backend deploy (ECR/ECS) applies with <code>enable_frontend_deploy = false</code>; set true and re-apply after frontend stacks exist. Re-apply <code>shared/registry</code> first if ECR push policy is stale.</div>
                   <pre>cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/shared/registry
 AWS_PROFILE=unitsync-shared-admin terragrunt apply
 
