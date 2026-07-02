@@ -24,10 +24,7 @@ DNS validation records must be published in the **shared-account** Route 53 host
 
 **Pre-AWS staging bridge (temporary, decision):** the current staging environment (`*.stg.unitsync.one`, e.g. `greenvalley.stg.unitsync.one`) runs on a **DigitalOcean droplet**, and `docs.stg.unitsync.one` runs on **Cloudflare Pages**. Both were replicated as-is into Route 53 (`*.stg.unitsync.one` A → the droplet IP, `docs.stg.unitsync.one` CNAME → `unitsync-docs.pages.dev`) purely to avoid an outage during the NS cutover. Decision: the DigitalOcean droplet is being decommissioned in favor of this AWS stack, so wildcard/ALB/platform bridge records are intentionally temporary and get overwritten by `ingress`/`frontend-cac`/`frontend-platform` outputs as each is applied. `docs.stg.unitsync.one` remains Cloudflare-managed; this AWS repo manages `docs-site.stg.unitsync.one` instead.
 
-Staging ACM status:
-
-- `api.stg.unitsync.one`, `*.stg.unitsync.one`, and `platform.stg.unitsync.one` are `ISSUED`.
-- `docs-site.stg.unitsync.one` requires ACM DNS validation after the domain switch from `docs.stg.unitsync.one`.
+Staging ACM certificates are `ISSUED`.
 
 Route 53 nameservers (set at Namecheap):
 
