@@ -1264,10 +1264,14 @@ AWS_PROFILE=unitsync-staging-admin terragrunt output -raw role_arn</pre>
               <li class="item">
                 <input type="checkbox" id="cicd-workflow-permissions-verified" data-track>
                 <div>
-                  <label for="cicd-workflow-permissions-verified">Verify workflow uses staging environment + OIDC permissions</label>
-                  <div class="details">Deploy jobs must include <code>permissions.id-token: write</code> and set <code>environment: staging</code> so the AWS trust policy matches.</div>
+                  <label for="cicd-workflow-permissions-verified">Add staging deploy workflow with OIDC permissions (not scaffolded yet)</label>
+                  <div class="details">This repo has no <code>.github/workflows</code> directory yet. Add a staging deploy workflow that sets <code>permissions.id-token: write</code> and <code>environment: staging</code>. Until then, skip the repo grep check below.</div>
                   <pre>cd /Users/sandjaieravi/infra/unitsync-aws-infra
-rg -n "id-token:\\s*write|environment:\\s*staging|configure-aws-credentials" .github/workflows</pre>
+if [ -d .github/workflows ]; then
+  rg -n "id-token:\\s*write|environment:\\s*staging|configure-aws-credentials" .github/workflows
+else
+  echo "No .github/workflows yet — add staging deploy workflow first."
+fi</pre>
                 </div>
               </li>
             </ul>

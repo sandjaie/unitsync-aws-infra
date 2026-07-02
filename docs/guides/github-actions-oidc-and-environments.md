@@ -251,12 +251,20 @@ AWS_PROFILE=unitsync-staging-admin aws iam get-role \
 
 **Repo side (workflow files):**
 
+This repo does not have `.github/workflows` yet. After you add a staging deploy workflow, confirm it includes OIDC permissions and environment binding:
+
 ```bash
 cd /Users/sandjaieravi/infra/unitsync-aws-infra
-rg -n "id-token:\\s*write|environment:\\s*staging|configure-aws-credentials" .github/workflows
+if [ -d .github/workflows ]; then
+  rg -n "id-token:\\s*write|environment:\\s*staging|configure-aws-credentials" .github/workflows
+else
+  echo "No .github/workflows yet — add a staging deploy workflow using section 4 before running this check."
+fi
 ```
 
-**GitHub side:**
+Until a workflow exists, AWS-side verification (above) and GitHub Environment configuration are sufficient to complete OIDC setup.
+
+**GitHub side (after workflow is added):**
 
 - Run the staging deploy workflow.
 - Confirm `aws sts get-caller-identity` in the job shows account `928747699841`.
