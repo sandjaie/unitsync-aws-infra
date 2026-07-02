@@ -140,7 +140,7 @@ Day-one distributions:
 
 - CAC wildcard tenants: `*.stg.unitsync.one`, `*.app.unitsync.one`.
 - Platform Admin: `platform.stg.unitsync.one`, `platform.unitsync.one`.
-- Docs site: `docs.stg.unitsync.one`, `docs.unitsync.one`.
+- Docs site: `docs-site.stg.unitsync.one`, `docs-site.unitsync.one`.
 
 CloudFront ACM certificates must be created in `us-east-1`.
 

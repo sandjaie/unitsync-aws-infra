@@ -18,7 +18,7 @@ locals {
   # greenvalley.stg.unitsync.one and lakepark.stg.unitsync.one.
   cac_domain_name   = "*.stg.unitsync.one"
   admin_domain_name = "platform.stg.unitsync.one"
-  docs_domain_name  = "docs.stg.unitsync.one"
+  docs_domain_name  = "docs-site.stg.unitsync.one"
 
   # Shared-account Route 53 hosted zone for unitsync.one (see certificates README).
   route53_hosted_zone_id = "Z05283552HR935E24242D"

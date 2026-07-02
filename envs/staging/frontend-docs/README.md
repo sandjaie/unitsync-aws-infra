@@ -1,6 +1,6 @@
 # frontend-docs (staging)
 
-S3 origin and CloudFront distribution for the docs site (`docs.stg.unitsync.one`).
+S3 origin and CloudFront distribution for the docs site (`docs-site.stg.unitsync.one`).
 
 Shared-account Route 53 stack consumes `dns_target` when implemented. Until then, publish DNS manually from outputs.
 

@@ -209,7 +209,7 @@ api.stg.unitsync.one
 greenvalley.stg.unitsync.one
 lakepark.stg.unitsync.one
 platform.stg.unitsync.one
-docs.stg.unitsync.one
+docs-site.stg.unitsync.one
 ```
 
 Production:
@@ -220,7 +220,7 @@ api.unitsync.one
 greenvalley.app.unitsync.one
 lakepark.app.unitsync.one
 platform.unitsync.one
-docs.unitsync.one
+docs-site.unitsync.one
 ```
 
 CAC tenant community slugs are subdomain labels. Reserve platform-owned labels such as `api`, `platform`, `www`, `admin`, `support`, and `status` so they cannot be created as tenant slugs.

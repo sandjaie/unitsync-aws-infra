@@ -16,7 +16,7 @@ Primary surfaces:
 | Backend API         | `api.stg.unitsync.one`      | `api.unitsync.one`      |
 | CAC tenant frontend | `*.stg.unitsync.one`        | `*.app.unitsync.one`    |
 | Platform portal     | `platform.stg.unitsync.one` | `platform.unitsync.one` |
-| Docs site           | `docs.stg.unitsync.one`     | `docs.unitsync.one`     |
+| Docs site           | `docs-site.stg.unitsync.one`     | `docs-site.unitsync.one`     |
 
 ## AWS Accounts
 
