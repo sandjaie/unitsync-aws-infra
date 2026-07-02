@@ -180,6 +180,7 @@ Reserved tenant labels:
 api
 platform
 docs
+docs-site
 www
 admin
 support
