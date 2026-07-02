@@ -1,0 +1,116 @@
+# File: .github/workflows/notify-discord-on-push.yml
+# Purpose: Post each push to the Discord channel via incoming webhook with the
+#   FULL commit message body (subject + bullets), not just the first line.
+#   Complements the existing GitHub-native Discord webhook (which only shows the
+#   subject line) by including the bullet bodies that explain what changed.
+# Triggers: any push to a regular infra branch (feature/*, fix/*, hotfix/*,
+#   release/*, chore/*, docs/*, main). Branch-creation events with no commits
+#   AND deletes are skipped.
+# Consumers: DISCORD_WEBHOOK_URL repo secret (Discord channel incoming webhook).
+
+name: Notify Discord on push
+
+on:
+  push:
+    branches:
+      - main
+      - 'feature/**'
+      - 'fix/**'
+      - 'hotfix/**'
+      - 'release/**'
+      - 'chore/**'
+      - 'docs/**'
+
+concurrency:
+  group: discord-push-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  notify:
+    name: Post commits to Discord
+    runs-on: ubuntu-latest
+    if: ${{ !github.event.deleted && github.event.commits[0] != null }}
+    steps:
+      - name: Build embed + POST to Discord
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          GH_REPO: ${{ github.repository }}
+          GH_REF_NAME: ${{ github.ref_name }}
+          GH_PUSHER: ${{ github.event.pusher.name }}
+          GH_COMPARE_URL: ${{ github.event.compare }}
+          GH_FORCED: ${{ github.event.forced }}
+          GH_COMMITS_JSON: ${{ toJSON(github.event.commits) }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${DISCORD_WEBHOOK_URL}" ]; then
+            echo "::error::DISCORD_WEBHOOK_URL secret is not set"
+            exit 1
+          fi
+
+          DESC=$(jq -nr \
+            --arg repo "$GH_REPO" \
+            --arg branch "$GH_REF_NAME" \
+            --arg pusher "$GH_PUSHER" \
+            --arg compare "$GH_COMPARE_URL" \
+            --arg forced "$GH_FORCED" \
+            --argjson commits "$GH_COMMITS_JSON" '
+            ($commits | length) as $n
+            | (if $forced == "true" then " (force-push)" else "" end) as $force_tag
+            | "**\($pusher)** pushed **\($n) commit" + (if $n == 1 then "" else "s" end) + "**\($force_tag) to [\($branch)](https://github.com/\($repo)/tree/\($branch))\n\n"
+            + ($commits
+                | map(
+                    "[`\(.id[0:7])`](\(.url)) **\(.message | split("\n")[0])**"
+                    + (
+                        (.message | split("\n")[1:] | map(select(. != "")) | join("\n")) as $body
+                        | if $body == "" then "" else "\n" + $body end
+                      )
+                  )
+                | map(
+                    if (. | length) > 1500
+                    then (.[0:1500]) + "\n…[truncated]"
+                    else .
+                    end
+                  )
+                | join("\n\n"))
+            + "\n\n[View diff](\($compare))"
+          ')
+
+          DESC_LEN=${#DESC}
+          MAX=3800
+          if [ "$DESC_LEN" -gt "$MAX" ]; then
+            DESC="${DESC:0:$MAX}"$'\n\n…[truncated, see View diff]'
+          fi
+
+          if [ "${GH_FORCED}" = "true" ]; then
+            COLOR=15105570
+          elif [ "${GH_REF_NAME}" = "main" ]; then
+            COLOR=15158332
+          else
+            COLOR=3447003
+          fi
+
+          PAYLOAD=$(jq -nc \
+            --arg branch "$GH_REF_NAME" \
+            --arg repo "$GH_REPO" \
+            --arg pusher "$GH_PUSHER" \
+            --arg desc "$DESC" \
+            --argjson color "$COLOR" '
+            {
+              embeds: [
+                {
+                  title: ("📦 Push to " + $branch),
+                  url: ("https://github.com/" + $repo + "/tree/" + $branch),
+                  description: $desc,
+                  color: $color,
+                  footer: { text: $repo }
+                }
+              ]
+            }
+          ')
+
+          curl -sS -f -X POST \
+            -H "Content-Type: application/json" \
+            --data "$PAYLOAD" \
+            "$DISCORD_WEBHOOK_URL"
+          echo "✓ Posted push to Discord on branch ${GH_REF_NAME}"
