@@ -93,15 +93,27 @@ data "aws_iam_policy_document" "app_deploy" {
     effect = "Allow"
     actions = [
       "ecs:RunTask",
-      "ecs:DescribeTasks",
-      "ecs:ListTasks",
     ]
     resources = [
       var.ecs_cluster_arn,
-      "${var.ecs_cluster_arn}/*",
-      var.backend_task_definition_arn_pattern,
       var.flyway_task_definition_arn_pattern,
     ]
+  }
+
+  statement {
+    sid    = "EcsInspectFlywayTasks"
+    effect = "Allow"
+    actions = [
+      "ecs:DescribeTasks",
+      "ecs:ListTasks",
+    ]
+    resources = ["*"]
+
+    condition {
+      test     = "ArnEquals"
+      variable = "ecs:cluster"
+      values   = [var.ecs_cluster_arn]
+    }
   }
 
   statement {
