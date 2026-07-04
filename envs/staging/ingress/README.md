@@ -2,7 +2,7 @@
 
 Application Load Balancer and backend target group for `api.stg.unitsync.one`.
 
-Publishes the `api.stg.unitsync.one` A alias in the shared-account Route 53 hosted zone (replacing the temporary DigitalOcean bridge wildcard match). Requires `unitsync-shared-admin` profile access on apply.
+Publishes the `api.stg.unitsync.one` A alias in the shared-account Route 53 hosted zone. Requires `unitsync-shared-admin` profile access on apply.
 
 <!-- BEGIN_STACK_DOCS -->
 ## Depends on

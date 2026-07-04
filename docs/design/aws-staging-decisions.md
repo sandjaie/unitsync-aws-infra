@@ -34,17 +34,17 @@ out under **Core action**.
   replicated into the Route 53 zone to make the cutover safe. Zoho's SPF stays
   at the apex and Resend's SPF stays on the `send` subdomain, so there is no
   duplicate-SPF-per-host conflict.
-- **Pre-AWS staging bridge (temporary, decided 2026-07-01):** the current
-  staging environment (`*.stg.unitsync.one`, e.g.
-  `greenvalley.stg.unitsync.one`) runs on a **DigitalOcean droplet**, and
-  `docs.stg.unitsync.one` runs on **Cloudflare Pages**. Both were replicated
-  as-is into Route 53 to avoid an outage during the NS cutover. Decision: the
-  DigitalOcean droplet is being decommissioned in favor of this AWS stack, so
-  wildcard/ALB/platform bridge records are intentionally temporary and get
-  overwritten by `ingress`/`frontend-cac`/`frontend-platform` outputs as each is
-  applied. `docs.stg.unitsync.one` remains Cloudflare-managed; AWS docs frontend
-  in this repo uses `docs-site.stg.unitsync.one`. Operational steps:
-  `envs/staging/certificates/README.md` (section *Registrar cutover deferred*).
+- **Pre-AWS staging bridge (completed, decided 2026-07-01):** during the
+  nameserver cutover, temporary Route 53 bridge records pointed
+  `*.stg.unitsync.one` at the former DigitalOcean droplet and
+  `docs.stg.unitsync.one` at Cloudflare Pages so staging stayed reachable while
+  NS propagated. The DigitalOcean droplet has been decommissioned; staging
+  tenant CAC, platform admin, and API now run on this AWS stack. Wildcard/API/
+  platform aliases are published by `ingress`/`frontend-cac`/`frontend-platform`
+  in the shared-account Route 53 zone. `docs.stg.unitsync.one` remains
+  Cloudflare-managed; the AWS docs frontend in this repo uses
+  `docs-site.stg.unitsync.one`. Cutover history:
+  `envs/staging/certificates/README.md`.
 
 ## 3. SQS + EventBridge are inert for staging
 
