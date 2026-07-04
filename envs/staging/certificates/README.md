@@ -35,7 +35,7 @@ ns-56.awsdns-07.com
 ns-697.awsdns-23.net
 ```
 
-Cutover checklist: (1) ~~copy any still-needed Namecheap records into the shared hosted zone~~ — done, see tables above, (2) ~~set custom nameservers at Namecheap to the 4 values above~~ — done, (3) ~~verify with `dig +short NS unitsync.one` until fully propagated~~ — done, (4) ~~wait for ACM `ISSUED`~~ — done, all certificates issued, (5) ~~publish staging app alias records from `ingress` and frontend outputs (replacing the temporary bridge records above)~~ — done. See [aws-staging-decisions.md](../../../docs/design/aws-staging-decisions.md) §2.
+Cutover checklist: (1) ~~copy any still-needed Namecheap records into the shared hosted zone~~ — done, see tables above, (2) ~~set custom nameservers at Namecheap to the 4 values above~~ — done, (3) ~~verify with `dig +short NS unitsync.one` until fully propagated~~ — done, (4) ~~wait for ACM `ISSUED`~~ — done, all certificates issued, (5) ~~publish staging app alias records from `ingress` and frontend outputs (replacing the temporary bridge records above)~~ — done via `ingress`/`frontend-cac`/`frontend-platform`/`frontend-docs` apply (shared-account Route 53). See [aws-staging-decisions.md](../../../docs/design/aws-staging-decisions.md) §2.
 
 <!-- BEGIN_STACK_DOCS -->
 ## Depends on

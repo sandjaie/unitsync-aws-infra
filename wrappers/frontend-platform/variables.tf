@@ -37,3 +37,19 @@ variable "admin_certificate_arn" {
   description = "CloudFront ACM certificate ARN for Platform Admin."
   type        = string
 }
+
+variable "route53_hosted_zone_id" {
+  description = "Shared-account Route 53 hosted zone ID for unitsync.one."
+  type        = string
+}
+
+variable "shared_dns_aws_profile" {
+  description = "AWS CLI profile for the shared account that owns the Route 53 hosted zone."
+  type        = string
+}
+
+variable "manage_admin_dns_record" {
+  description = "When true, publish the platform admin A alias record in the shared hosted zone."
+  type        = bool
+  default     = true
+}

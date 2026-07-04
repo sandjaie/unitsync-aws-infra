@@ -24,10 +24,11 @@ output "distribution_arn" {
 }
 
 output "dns_target" {
-  description = "DNS target that the shared-account DNS stack should publish."
+  description = "Docs site DNS alias published (or intended) in the shared hosted zone."
   value = {
     record_name = var.docs_domain_name
     target      = module.docs_site.cloudfront_domain_name
     zone_id     = module.docs_site.cloudfront_hosted_zone_id
+    fqdn        = try(module.docs_dns_record[0].record_fqdn, null)
   }
 }

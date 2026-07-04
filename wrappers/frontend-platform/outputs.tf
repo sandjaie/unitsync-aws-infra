@@ -24,10 +24,11 @@ output "distribution_arn" {
 }
 
 output "dns_target" {
-  description = "DNS target that the shared-account DNS stack should publish."
+  description = "Platform admin DNS alias published (or intended) in the shared hosted zone."
   value = {
     record_name = var.admin_domain_name
     target      = module.admin_spa.cloudfront_domain_name
     zone_id     = module.admin_spa.cloudfront_hosted_zone_id
+    fqdn        = try(module.admin_dns_record[0].record_fqdn, null)
   }
 }

@@ -20,6 +20,8 @@ terraform {
 }
 
 inputs = merge(local.env_config.locals.common_inputs, {
-  cac_domain_name     = local.env_config.locals.cac_domain_name
-  cac_certificate_arn = dependency.certificates.outputs.cac_certificate_arn
+  cac_domain_name        = local.env_config.locals.cac_domain_name
+  cac_certificate_arn    = dependency.certificates.outputs.cac_certificate_arn
+  route53_hosted_zone_id = local.env_config.locals.route53_hosted_zone_id
+  shared_dns_aws_profile = local.env_config.locals.shared_dns_aws_profile
 })

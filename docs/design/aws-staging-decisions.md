@@ -20,8 +20,9 @@ out under **Core action**.
 
 - The backend never touches Route 53. `DNS_PROVISIONING_ENABLED=false` is set as
   an SSM config parameter in staging.
-- Workload stacks only **output** DNS targets; the shared account publishes the
-  `*.stg.unitsync.one` wildcard and ACM validation records.
+- Workload stacks publish DNS targets in the shared account: `ingress` for the
+  API alias; `frontend-cac`, `frontend-platform`, and `frontend-docs` for
+  CloudFront aliases (same `dns-alias-record` module pattern as `ingress`).
 - **Registrar cutover:** `unitsync.one` nameservers were switched at Namecheap
   to Route 53 on 2026-07-01 and finished propagating the same day (confirmed
   `NS_FULLY_SWITCHED` against 8.8.8.8/1.1.1.1/9.9.9.9). All four staging ACM

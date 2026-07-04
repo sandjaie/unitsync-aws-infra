@@ -987,7 +987,7 @@ AWS_PROFILE=unitsync-staging-admin terragrunt apply</pre>
                 <input type="checkbox" id="shared-acm-dns-validation" data-track checked>
                 <div>
                   <label for="shared-acm-dns-validation">Publish ACM DNS validation records in shared DNS</label>
-                  <div class="details">Switch target account to <code>unitsync-shared</code>. Add the CNAME validation records emitted by the staging certificates stack, then wait until every certificate is <code>ISSUED</code>. Done: registrar NS cutover completed and fully propagated on 2026-07-01; all four staging certificates (<code>api</code>, <code>platform</code>, <code>cac-wildcard</code>, <code>docs</code>) reached <code>ISSUED</code>. Live Vercel, Zoho, and Resend (SES) mail/site records have been replicated into Route 53 for parity. See <code>envs/staging/certificates/README.md</code> (section <em>Registrar cutover deferred</em>) for the replicated-records + cutover checklist.</div>
+                  <div class="details">Switch target account to <code>unitsync-shared</code>. Add the CNAME validation records emitted by the staging certificates stack, then wait until every certificate is <code>ISSUED</code>. Done: registrar NS cutover completed and fully propagated on 2026-07-01; all four staging certificates (<code>api</code>, <code>platform</code>, <code>cac-wildcard</code>, <code>docs</code>) reached <code>ISSUED</code>. Live Vercel, Zoho, and Resend (SES) mail/site records have been replicated into Route 53 for parity. See <code>envs/staging/certificates/README.md</code> (section <em>Registrar cutover (Namecheap → Route 53)</em>) for the replicated-records + cutover checklist.</div>
                   <pre># Target account for this sub-step:
 AWS_PROFILE=unitsync-shared-admin
 
@@ -1060,6 +1060,44 @@ AWS_PROFILE=unitsync-staging-admin terragrunt apply</pre>
             <div class="callout warning">
               Target account: mostly <code>unitsync-staging</code>. The backend service also depends on the shared ECR repository and an application image tag. Do not apply backend-service until required Secrets Manager/SSM values are set and an image exists in shared ECR.
             </div>
+            <div class="callout">
+              Application DNS is published automatically by Terragrunt/OpenTofu on apply — not as a separate manual Route 53 step. Each stack writes an A alias into the shared-account hosted zone <code>unitsync.one</code> (<code>Z05283552HR935E24242D</code>) using the <code>unitsync-shared-admin</code> profile (via the wrapper's <code>aws.shared_dns</code> provider). Log in to both SSO profiles before applying <code>ingress</code> or any frontend stack:
+              <pre>aws sso login --profile unitsync-shared-admin
+aws sso login --profile unitsync-staging-admin</pre>
+              Re-applying a frontend stack replaces any leftover cutover bridge records (for example the old DigitalOcean droplet IP on <code>*.stg.unitsync.one</code>).
+            </div>
+            <table>
+              <thead>
+                <tr>
+                  <th>Stack</th>
+                  <th>Route 53 record (shared account)</th>
+                  <th>Target</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>ingress</code></td>
+                  <td><code>api.stg.unitsync.one</code></td>
+                  <td>Staging ALB</td>
+                </tr>
+                <tr>
+                  <td><code>frontend-cac</code></td>
+                  <td><code>*.stg.unitsync.one</code></td>
+                  <td>CAC CloudFront distribution</td>
+                </tr>
+                <tr>
+                  <td><code>frontend-platform</code></td>
+                  <td><code>platform.stg.unitsync.one</code></td>
+                  <td>Platform Admin CloudFront distribution</td>
+                </tr>
+                <tr>
+                  <td><code>frontend-docs</code></td>
+                  <td><code>docs-site.stg.unitsync.one</code></td>
+                  <td>Docs CloudFront distribution</td>
+                </tr>
+              </tbody>
+            </table>
+            <p class="small" style="margin: 12px 0 0;">Not managed by these stacks: <code>docs.stg.unitsync.one</code> (Cloudflare Pages, external). Apex/mail records (Vercel, Zoho, Resend) stay in the shared zone from the NS cutover.</p>
             <ul class="checklist">
               <li class="item">
                 <input type="checkbox" id="staging-config-values-set" data-track>
@@ -1091,12 +1129,18 @@ aws ecr describe-repositories --profile unitsync-shared-admin --region ap-south-
               <li class="item">
                 <input type="checkbox" id="staging-ingress-apply" data-track>
                 <div>
-                  <label for="staging-ingress-apply">Create staging API ingress</label>
-                  <div class="details">Creates the public ALB, HTTPS listener, and target group for <code>api.stg.unitsync.one</code>.</div>
-                  <pre>cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/ingress
+                  <label for="staging-ingress-apply">Create staging API ingress (+ API DNS)</label>
+                  <div class="details">Creates the public ALB, HTTPS listener, and target group for <code>api.stg.unitsync.one</code>. On apply, also publishes the <code>api.stg.unitsync.one</code> A alias in the shared Route 53 zone (uses <code>unitsync-shared-admin</code> via the stack's shared-DNS provider).</div>
+                  <pre>aws sso login --profile unitsync-shared-admin
+aws sso login --profile unitsync-staging-admin
+
+cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/ingress
 AWS_PROFILE=unitsync-staging-admin terragrunt init
 AWS_PROFILE=unitsync-staging-admin terragrunt plan
-AWS_PROFILE=unitsync-staging-admin terragrunt apply</pre>
+AWS_PROFILE=unitsync-staging-admin terragrunt apply
+
+# Confirm DNS target after apply:
+AWS_PROFILE=unitsync-staging-admin terragrunt output dns_target</pre>
                 </div>
               </li>
               <li class="item">
@@ -1113,52 +1157,69 @@ AWS_PROFILE=unitsync-staging-admin terragrunt apply</pre>
               <li class="item">
                 <input type="checkbox" id="staging-frontend-cac-apply" data-track>
                 <div>
-                  <label for="staging-frontend-cac-apply">Create staging CAC frontend</label>
-                  <div class="details">Creates the CAC S3 origin and CloudFront distribution for wildcard tenant hostnames under <code>*.stg.unitsync.one</code>.</div>
-                  <pre>cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/frontend-cac
+                  <label for="staging-frontend-cac-apply">Create staging CAC frontend (+ tenant DNS)</label>
+                  <div class="details">Creates the CAC S3 origin and CloudFront distribution for wildcard tenant hostnames under <code>*.stg.unitsync.one</code>. On apply, publishes the <code>*.stg.unitsync.one</code> A alias in shared Route 53 (overwrites any leftover cutover bridge record).</div>
+                  <pre>aws sso login --profile unitsync-shared-admin
+aws sso login --profile unitsync-staging-admin
+
+cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/frontend-cac
 AWS_PROFILE=unitsync-staging-admin terragrunt init
 AWS_PROFILE=unitsync-staging-admin terragrunt plan
-AWS_PROFILE=unitsync-staging-admin terragrunt apply</pre>
+AWS_PROFILE=unitsync-staging-admin terragrunt apply
+
+# Confirm DNS target after apply:
+AWS_PROFILE=unitsync-staging-admin terragrunt output dns_target</pre>
                 </div>
               </li>
               <li class="item">
                 <input type="checkbox" id="staging-frontend-platform-apply" data-track>
                 <div>
-                  <label for="staging-frontend-platform-apply">Create staging platform frontend</label>
-                  <div class="details">Creates the Platform Admin S3 origin and CloudFront distribution for <code>platform.stg.unitsync.one</code>.</div>
-                  <pre>cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/frontend-platform
+                  <label for="staging-frontend-platform-apply">Create staging platform frontend (+ platform DNS)</label>
+                  <div class="details">Creates the Platform Admin S3 origin and CloudFront distribution for <code>platform.stg.unitsync.one</code>. On apply, publishes the <code>platform.stg.unitsync.one</code> A alias in shared Route 53.</div>
+                  <pre>aws sso login --profile unitsync-shared-admin
+aws sso login --profile unitsync-staging-admin
+
+cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/frontend-platform
 AWS_PROFILE=unitsync-staging-admin terragrunt init
 AWS_PROFILE=unitsync-staging-admin terragrunt plan
-AWS_PROFILE=unitsync-staging-admin terragrunt apply</pre>
+AWS_PROFILE=unitsync-staging-admin terragrunt apply
+
+# Confirm DNS target after apply:
+AWS_PROFILE=unitsync-staging-admin terragrunt output dns_target</pre>
                 </div>
               </li>
               <li class="item">
                 <input type="checkbox" id="staging-frontend-docs-apply" data-track>
                 <div>
-                  <label for="staging-frontend-docs-apply">Create staging docs-site frontend</label>
-                  <div class="details">Creates the docs-site S3 origin and CloudFront distribution for <code>docs-site.stg.unitsync.one</code>. Keep <code>docs.stg.unitsync.one</code> on Cloudflare Pages (external to this repo).</div>
-                  <pre>cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/frontend-docs
+                  <label for="staging-frontend-docs-apply">Create staging docs-site frontend (+ docs DNS)</label>
+                  <div class="details">Creates the docs-site S3 origin and CloudFront distribution for <code>docs-site.stg.unitsync.one</code>. On apply, publishes the <code>docs-site.stg.unitsync.one</code> A alias in shared Route 53. Keep <code>docs.stg.unitsync.one</code> on Cloudflare Pages (external to this repo).</div>
+                  <pre>aws sso login --profile unitsync-shared-admin
+aws sso login --profile unitsync-staging-admin
+
+cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/frontend-docs
 AWS_PROFILE=unitsync-staging-admin terragrunt init
 AWS_PROFILE=unitsync-staging-admin terragrunt plan
-AWS_PROFILE=unitsync-staging-admin terragrunt apply</pre>
+AWS_PROFILE=unitsync-staging-admin terragrunt apply
+
+# Confirm DNS target after apply:
+AWS_PROFILE=unitsync-staging-admin terragrunt output dns_target</pre>
                 </div>
               </li>
               <li class="item">
-                <input type="checkbox" id="shared-app-dns-records" data-track>
+                <input type="checkbox" id="staging-app-dns-verify" data-track>
                 <div>
-                  <label for="shared-app-dns-records">Publish staging application DNS records in shared Route 53</label>
-                  <div class="details">Target account: <code>unitsync-shared</code>. After ALB and CloudFront outputs exist, create records for API, CAC wildcard, Platform, and Docs.</div>
-                  <pre># Target account:
-AWS_PROFILE=unitsync-shared-admin
+                  <label for="staging-app-dns-verify">Verify staging application DNS resolves correctly</label>
+                  <div class="details">After <code>ingress</code> and frontend stacks are applied, confirm shared Route 53 answers point at AWS (ALB or CloudFront), not leftover cutover IPs. Explicit records (<code>api.stg</code>, <code>platform.stg</code>) win over the CAC wildcard.</div>
+                  <pre># Query authoritative Route 53 nameserver:
+for h in api.stg platform.stg greenvalley.stg docs-site.stg; do
+  echo "$h → $(dig +short @ns-56.awsdns-07.com. $h.unitsync.one)"
+done
 
-# Records to publish after outputs exist:
-api.stg.unitsync.one
-*.stg.unitsync.one
-platform.stg.unitsync.one
-docs-site.stg.unitsync.one
-
-# External (Cloudflare Pages), not managed by this stack:
-docs.stg.unitsync.one</pre>
+# Expected:
+# api.stg        → ALB IPs (13.206.x / 13.207.x in ap-south-1)
+# platform.stg   → CloudFront edge IPs (not 134.209.147.189)
+# greenvalley.stg → CloudFront edge IPs (wildcard *.stg)
+# docs-site.stg  → CloudFront edge IPs</pre>
                 </div>
               </li>
               <li class="item">
@@ -1195,7 +1256,7 @@ AWS_PROFILE=unitsync-staging-admin terragrunt apply</pre>
                 <input type="checkbox" id="staging-frontend-checks" data-track>
                 <div>
                   <label for="staging-frontend-checks">Verify staging frontends load</label>
-                  <div class="details">Confirm CloudFront, DNS, TLS, and S3 origins work for CAC, Platform, and Docs.</div>
+                  <div class="details">Confirm CloudFront, DNS (published by Terragrunt apply above), TLS, and S3 origins work for CAC, Platform, and Docs. If DNS still shows an old droplet IP, re-apply the matching frontend stack.</div>
                   <pre># Browser checks:
 https://platform.stg.unitsync.one
 https://docs-site.stg.unitsync.one

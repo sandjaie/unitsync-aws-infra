@@ -12,3 +12,18 @@ module "cac_spa" {
   domain_name     = var.cac_domain_name
   certificate_arn = var.cac_certificate_arn
 }
+
+module "cac_dns_record" {
+  count  = var.manage_cac_dns_record ? 1 : 0
+  source = "${path.module}/../../modules/dns-alias-record"
+
+  providers = {
+    aws = aws.shared_dns
+  }
+
+  hosted_zone_id         = var.route53_hosted_zone_id
+  record_name            = var.cac_domain_name
+  alias_dns_name         = module.cac_spa.cloudfront_domain_name
+  alias_zone_id          = module.cac_spa.cloudfront_hosted_zone_id
+  evaluate_target_health = false
+}

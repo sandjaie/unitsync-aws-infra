@@ -2,7 +2,7 @@
 
 S3 origin and CloudFront distribution for the platform admin portal (`platform.stg.unitsync.one`).
 
-Shared-account Route 53 stack consumes `dns_target` when implemented. Until then, publish DNS manually from outputs.
+Publishes the `platform.stg.unitsync.one` A alias in the shared-account Route 53 hosted zone. Requires `unitsync-shared-admin` profile access on apply.
 
 <!-- BEGIN_STACK_DOCS -->
 ## Depends on
@@ -22,7 +22,7 @@ Shared-account Route 53 stack consumes `dns_target` when implemented. Until then
 | `cloudfront_hosted_zone_id` | Platform admin CloudFront hosted zone ID for Route 53 alias records. |
 | `distribution_arn` | Platform admin CloudFront distribution ARN. |
 | `distribution_id` | Platform admin CloudFront distribution ID. |
-| `dns_target` | DNS target that the shared-account DNS stack should publish. |
+| `dns_target` | Platform admin DNS alias published (or intended) in the shared hosted zone. |
 
 ## Apply
 
