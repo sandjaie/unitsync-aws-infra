@@ -23,3 +23,9 @@ variable "evaluate_target_health" {
   type        = bool
   default     = true
 }
+
+variable "allow_overwrite" {
+  description = "Allow replacing an existing record with the same name and type (for example cutover bridge A records)."
+  type        = bool
+  default     = true
+}
