@@ -102,14 +102,14 @@ Recommended flow:
 Recommended AWS CLI profile names:
 
 ```text
-unitsync-mgmt-admin
+unitsync-management-admin
 unitsync-shared-admin
-unitsync-stg-admin
-unitsync-prod-readonly
-unitsync-prod-admin
+unitsync-staging-admin
+unitsync-production-readonly
+unitsync-production-admin
 ```
 
-Use `unitsync-prod-admin` only for approved production planning/apply windows.
+Use `unitsync-production-admin` only for approved production planning/apply windows.
 
 ## Budget Guardrails
 

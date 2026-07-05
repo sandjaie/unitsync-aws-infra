@@ -133,19 +133,19 @@ Manual setup checklist:
 Recommended AWS CLI profiles:
 
 ```text
-unitsync-mgmt-admin
+unitsync-management-admin
 unitsync-shared-admin
-unitsync-stg-admin
-unitsync-prod-readonly
-unitsync-prod-admin
+unitsync-staging-admin
+unitsync-production-readonly
+unitsync-production-admin
 ```
 
 Configure SSO with the AWS access portal URL `https://d-9f675509dc.awsapps.com/start/#/`:
 
 ```bash
 aws configure sso
-aws sso login --profile unitsync-stg-admin
-aws sts get-caller-identity --profile unitsync-stg-admin
+aws sso login --profile unitsync-staging-admin
+aws sts get-caller-identity --profile unitsync-staging-admin
 ```
 
 Gate:
@@ -207,7 +207,7 @@ Bootstrap staging:
 
 ```bash
 cd /Users/sandjaieravi/infra/unitsync-aws-infra/bootstrap
-export AWS_PROFILE=unitsync-stg-admin
+export AWS_PROFILE=unitsync-staging-admin
 tofu init
 tofu plan -var-file=staging.tfvars.example
 tofu apply -var-file=staging.tfvars.example
@@ -227,7 +227,7 @@ Bootstrap production state early, but do not apply production workloads:
 
 ```bash
 cd /Users/sandjaieravi/infra/unitsync-aws-infra/bootstrap
-export AWS_PROFILE=unitsync-prod-admin
+export AWS_PROFILE=unitsync-production-admin
 tofu init
 tofu plan -var-file=production.tfvars.example
 tofu apply -var-file=production.tfvars.example
@@ -297,7 +297,7 @@ Plan staging:
 
 ```bash
 cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/network
-export AWS_PROFILE=unitsync-stg-admin
+export AWS_PROFILE=unitsync-staging-admin
 terragrunt init
 terragrunt plan
 ```
@@ -312,7 +312,7 @@ Production plan only:
 
 ```bash
 cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/production/network
-export AWS_PROFILE=unitsync-prod-admin
+export AWS_PROFILE=unitsync-production-admin
 INFRA_LOCAL_MODULES=true terragrunt plan
 ```
 
@@ -365,13 +365,18 @@ Plan and apply staging certificates:
 
 ```bash
 cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/certificates
-export AWS_PROFILE=unitsync-stg-admin
+export AWS_PROFILE=unitsync-staging-admin
 terragrunt init
 terragrunt plan
 terragrunt apply
 ```
 
 Then publish ACM validation records from the shared account.
+
+**ACM console regions:** the API cert appears only in `ap-south-1`. CloudFront certs
+(CAC, platform, docs site) appear only in `us-east-1`. If `docs_domain_name`
+changes, re-apply this stack, publish the new `docs` validation CNAME, wait for
+`ISSUED`, then apply `frontend-docs`.
 
 Gate:
 
@@ -405,7 +410,7 @@ Plan and apply staging:
 
 ```bash
 cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/postgres
-export AWS_PROFILE=unitsync-stg-admin
+export AWS_PROFILE=unitsync-staging-admin
 terragrunt init
 terragrunt plan
 terragrunt apply
@@ -415,7 +420,7 @@ Production plan only:
 
 ```bash
 cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/production/postgres
-export AWS_PROFILE=unitsync-prod-admin
+export AWS_PROFILE=unitsync-production-admin
 INFRA_LOCAL_MODULES=true terragrunt plan
 ```
 
@@ -441,7 +446,7 @@ Plan and apply staging:
 
 ```bash
 cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/cache
-export AWS_PROFILE=unitsync-stg-admin
+export AWS_PROFILE=unitsync-staging-admin
 terragrunt init
 terragrunt plan
 terragrunt apply
@@ -451,7 +456,7 @@ Production plan only:
 
 ```bash
 cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/production/cache
-export AWS_PROFILE=unitsync-prod-admin
+export AWS_PROFILE=unitsync-production-admin
 INFRA_LOCAL_MODULES=true terragrunt plan
 ```
 
@@ -493,7 +498,7 @@ Apply staging:
 
 ```bash
 cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/storage
-export AWS_PROFILE=unitsync-stg-admin
+export AWS_PROFILE=unitsync-staging-admin
 terragrunt init
 terragrunt plan
 terragrunt apply
@@ -570,7 +575,7 @@ Apply staging:
 
 ```bash
 cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/messaging
-export AWS_PROFILE=unitsync-stg-admin
+export AWS_PROFILE=unitsync-staging-admin
 terragrunt init
 terragrunt plan
 terragrunt apply
@@ -596,7 +601,7 @@ Apply staging:
 
 ```bash
 cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/app-config
-export AWS_PROFILE=unitsync-stg-admin
+export AWS_PROFILE=unitsync-staging-admin
 terragrunt init
 terragrunt plan
 terragrunt apply
@@ -623,7 +628,7 @@ Apply staging:
 
 ```bash
 cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/ingress
-export AWS_PROFILE=unitsync-stg-admin
+export AWS_PROFILE=unitsync-staging-admin
 terragrunt init
 terragrunt plan
 terragrunt apply
@@ -694,7 +699,7 @@ Apply staging:
 
 ```bash
 cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/backend-service
-export AWS_PROFILE=unitsync-stg-admin
+export AWS_PROFILE=unitsync-staging-admin
 terragrunt init
 terragrunt plan
 terragrunt apply
@@ -724,7 +729,7 @@ Apply staging:
 
 ```bash
 cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/frontend-cac
-export AWS_PROFILE=unitsync-stg-admin
+export AWS_PROFILE=unitsync-staging-admin
 terragrunt init
 terragrunt plan
 terragrunt apply
@@ -735,7 +740,7 @@ terragrunt plan
 terragrunt apply
 
 cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/frontend-docs
-export AWS_PROFILE=unitsync-stg-admin
+export AWS_PROFILE=unitsync-staging-admin
 terragrunt init
 terragrunt plan
 terragrunt apply
@@ -746,11 +751,16 @@ Then deploy frontend artifacts from the core repo:
 ```bash
 cd /Users/sandjaieravi/dev/unitsync
 npm run docs:build
-aws s3 sync docs-site/build/ s3://us-stg-ap-south-1-s3-docs-gbl-01/ --delete
-aws cloudfront create-invalidation --distribution-id <docs_distribution_id> --paths "/*"
+aws s3 sync docs-site/build/ s3://us-stg-ap-south-1-s3-docs-gbl-01/ --delete --profile unitsync-staging-admin
+aws cloudfront create-invalidation --distribution-id E2WU0QEFRWE8XP --paths "/*" --profile unitsync-staging-admin
 ```
 
 Equivalent CAC and Platform Admin deploy processes should build their static artifacts and sync to their S3 origin buckets.
+
+**Staging status (2026-07-05):** `frontend-docs` is applied (`docs-site.stg.unitsync.one`,
+bucket `us-stg-ap-south-1-s3-docs-gbl-01`, distribution `E2WU0QEFRWE8XP`). Content
+sync from the core repo is still required before the site serves pages (empty origin
+returns 403).
 
 Gate:
 
@@ -815,7 +825,7 @@ Apply staging:
 
 ```bash
 cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/observability
-export AWS_PROFILE=unitsync-stg-admin
+export AWS_PROFILE=unitsync-staging-admin
 terragrunt init
 terragrunt plan
 terragrunt apply
@@ -880,7 +890,7 @@ Production plan commands:
 
 ```bash
 cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/production
-export AWS_PROFILE=unitsync-prod-admin
+export AWS_PROFILE=unitsync-production-admin
 
 cd network && terragrunt plan && cd ..
 cd certificates && terragrunt plan && cd ..
@@ -933,7 +943,7 @@ Production apply commands should be executed one stack at a time:
 
 ```bash
 cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/production/network
-export AWS_PROFILE=unitsync-prod-admin
+export AWS_PROFILE=unitsync-production-admin
 terragrunt apply
 ```
 
@@ -957,7 +967,7 @@ export AWS_PROFILE=unitsync-shared-admin
 
 cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/shared/registry       && terragrunt plan
 
-export AWS_PROFILE=unitsync-stg-admin
+export AWS_PROFILE=unitsync-staging-admin
 
 cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/network       && terragrunt plan
 cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/certificates && terragrunt plan
@@ -977,7 +987,7 @@ cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/observability && te
 Production plan only until approval:
 
 ```bash
-export AWS_PROFILE=unitsync-prod-admin
+export AWS_PROFILE=unitsync-production-admin
 
 cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/production/network       && terragrunt plan
 cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/production/certificates && terragrunt plan

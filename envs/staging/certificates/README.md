@@ -4,6 +4,8 @@ ACM certificates for the API ALB (`ap-south-1`) and CloudFront frontends (`us-ea
 
 Domains from `env.hcl`: `api.stg.unitsync.one`, `*.stg.unitsync.one`, `platform.stg.unitsync.one`, `docs-site.stg.unitsync.one`.
 
+**ACM regions:** the API cert is in `ap-south-1` (ALB). CloudFront certs (CAC wildcard, platform admin, docs site) are in **`us-east-1`** — open that region in the ACM console; `ap-south-1` lists only `api.stg.unitsync.one`.
+
 DNS validation records must be published in the **shared-account** Route 53 hosted zone using `certificate_validation_options` after apply.
 
 ### Registrar cutover (Namecheap → Route 53)
@@ -22,7 +24,11 @@ DNS validation records must be published in the **shared-account** Route 53 host
 | `TXT` | `send.unitsync.one` | Resend SPF (`amazonses.com`) |
 | `TXT` | `resend._domainkey.unitsync.one` | Resend DKIM key |
 
-**Pre-AWS staging bridge (completed, decided 2026-07-01):** during the nameserver cutover, temporary Route 53 bridge records pointed `*.stg.unitsync.one` at the former DigitalOcean droplet and `docs.stg.unitsync.one` at Cloudflare Pages so staging stayed reachable while NS propagated. The DigitalOcean droplet has been decommissioned; staging tenant CAC, platform admin, and API now run on this AWS stack. Wildcard/API/platform aliases are published by `ingress`/`frontend-cac`/`frontend-platform` in the shared-account Route 53 zone. `docs.stg.unitsync.one` remains Cloudflare-managed; this AWS repo manages `docs-site.stg.unitsync.one`.
+### Docs hostname and certificate
+
+On 2026-07-02 the AWS docs frontend hostname changed from `docs.stg.unitsync.one` to `docs-site.stg.unitsync.one`. `docs.stg.unitsync.one` remains on Cloudflare Pages (different app; Cloudflare terminates TLS). Re-apply this stack whenever `docs_domain_name` changes, publish the new `docs` validation CNAME in the shared zone, and wait for `ISSUED` before applying `frontend-docs`. **Status (2026-07-05, done):** docs cert re-issued for `docs-site.stg.unitsync.one` in `us-east-1`.
+
+**Pre-AWS staging bridge (completed, decided 2026-07-01):** during the nameserver cutover, temporary Route 53 bridge records pointed `*.stg.unitsync.one` at the former DigitalOcean droplet and `docs.stg.unitsync.one` at Cloudflare Pages so staging stayed reachable while NS propagated. The DigitalOcean droplet has been decommissioned; staging tenant CAC, platform admin, and API now run on this AWS stack. App aliases are published by `ingress`/`frontend-cac`/`frontend-platform`/`frontend-docs` in the shared-account Route 53 zone.
 
 Staging ACM certificates are `ISSUED`.
 

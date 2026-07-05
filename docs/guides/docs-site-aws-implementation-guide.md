@@ -1,12 +1,12 @@
 # Docs Site AWS Implementation Guide
 
-**Status:** Planning guide  
-**Date:** 2026-06-20  
+**Status:** Staging infra applied (2026-07-05); content deploy pending  
+**Date:** 2026-06-20 (updated 2026-07-05)  
 **Core app path:** `~/dev/unitsync/docs-site`  
 **Staging URL:** `docs-site.stg.unitsync.one`  
 **Production URL:** `docs-site.unitsync.one`
 
-`docs.stg.unitsync.one` is hosted on Cloudflare Pages and is not managed by this repo.
+`docs.stg.unitsync.one` is a **different application** hosted on Cloudflare Pages. It is not managed by this repo and does not use the AWS ACM certs below.
 
 ## Decision
 
@@ -68,11 +68,19 @@ us-stg-us-east-1-certificate-docs-gbl-01
 
 ## Phase 3: Certificate and DNS
 
-1. Create the docs ACM certificate in `us-east-1`.
+1. Create the docs ACM certificate in `us-east-1` (not `ap-south-1` — CloudFront requirement).
 2. Publish ACM DNS validation records from the shared Route 53 account.
 3. Create the CloudFront distribution after the certificate is issued.
 4. Publish `docs-site.stg.unitsync.one` as an alias to the docs CloudFront distribution.
 5. Repeat for production only during the approved production rollout.
+
+**Hostname rename (2026-07-02):** AWS docs moved from `docs.stg.unitsync.one` to
+`docs-site.stg.unitsync.one`. Re-apply `certificates` when `docs_domain_name`
+changes; the old `docs.stg` ACM cert is not used by Cloudflare.
+
+**Staging status (2026-07-05, done):** docs cert issued for `docs-site.stg.unitsync.one`
+in `us-east-1`; `frontend-docs` applied; Route 53 alias live. See
+`envs/staging/frontend-docs/README.md` for bucket and distribution IDs.
 
 Important boundary:
 
@@ -81,9 +89,9 @@ Important boundary:
 
 ## Phase 4: Staging Deploy
 
-1. Apply or update the staging `certificates` stack.
-2. Complete DNS validation in the shared account.
-3. Apply or update the staging `frontend-docs` stack.
+1. ~~Apply or update the staging `certificates` stack.~~ — done (2026-07-05).
+2. ~~Complete DNS validation in the shared account.~~ — done.
+3. ~~Apply or update the staging `frontend-docs` stack.~~ — done.
 4. Build the docs site from the core repo.
 5. Sync `docs-site/build/` to the staging docs S3 bucket.
 6. Create a CloudFront invalidation for changed docs pages.
@@ -93,7 +101,8 @@ Deploy command shape:
 ```bash
 cd ~/dev/unitsync
 npm run docs:build
-aws s3 sync docs-site/build/ s3://us-stg-ap-south-1-s3-docs-gbl-01/ --delete
+aws s3 sync docs-site/build/ s3://us-stg-ap-south-1-s3-docs-gbl-01/ --delete --profile unitsync-staging-admin
+aws cloudfront create-invalidation --distribution-id E2WU0QEFRWE8XP --paths "/*" --profile unitsync-staging-admin
 aws cloudfront create-invalidation --distribution-id <docs_distribution_id> --paths "/*"
 ```
 

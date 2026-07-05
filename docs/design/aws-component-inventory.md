@@ -157,6 +157,8 @@ Docs site decision:
 
 - `~/dev/unitsync/docs-site` is Docusaurus and builds static files into `docs-site/build`.
 - Runtime should be S3 + CloudFront with OAC, not ECS Fargate.
+- `docs.stg.unitsync.one` is a different app on Cloudflare Pages (not this stack).
+- Staging infra for `docs-site.stg.unitsync.one` is applied; publish `docs-site/build/` to the docs S3 bucket separately.
 - A container image can be used as a CI build image if desired, but the published runtime artifact is the static `build/` directory synced to S3.
 
 ## Storage

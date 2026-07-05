@@ -40,11 +40,13 @@ out under **Core action**.
   `*.stg.unitsync.one` at the former DigitalOcean droplet and
   `docs.stg.unitsync.one` at Cloudflare Pages so staging stayed reachable while
   NS propagated. The DigitalOcean droplet has been decommissioned; staging
-  tenant CAC, platform admin, and API now run on this AWS stack. Wildcard/API/
-  platform aliases are published by `ingress`/`frontend-cac`/`frontend-platform`
+  tenant CAC, platform admin, and API now run on this AWS stack. App aliases
+  are published by `ingress`/`frontend-cac`/`frontend-platform`/`frontend-docs`
   in the shared-account Route 53 zone. `docs.stg.unitsync.one` remains
   Cloudflare-managed; the AWS docs frontend in this repo uses
-  `docs-site.stg.unitsync.one`. Cutover history:
+  `docs-site.stg.unitsync.one`. The docs ACM cert was re-issued for
+  `docs-site.stg.unitsync.one` on 2026-07-05 after the hostname rename (see
+  `envs/staging/certificates/README.md`). Cutover history:
   `envs/staging/certificates/README.md`.
 
 ## 3. SQS + EventBridge are inert for staging

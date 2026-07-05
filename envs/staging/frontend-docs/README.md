@@ -4,6 +4,8 @@ S3 origin and CloudFront distribution for the docs site (`docs-site.stg.unitsync
 
 Publishes the `docs-site.stg.unitsync.one` A alias in the shared-account Route 53 hosted zone. Requires `unitsync-shared-admin` profile access on apply.
 
+**Status (2026-07-05, done):** Stack applied. Bucket `us-stg-ap-south-1-s3-docs-gbl-01`, CloudFront distribution `E2WU0QEFRWE8XP`, DNS alias live. Publish site content separately: `npm run docs:build` then `aws s3 sync docs-site/build/ s3://us-stg-ap-south-1-s3-docs-gbl-01/ --delete` (see [docs-site-aws-implementation-guide.md](../../../docs/guides/docs-site-aws-implementation-guide.md)).
+
 <!-- BEGIN_STACK_DOCS -->
 ## Depends on
 
