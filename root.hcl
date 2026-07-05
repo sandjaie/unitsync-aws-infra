@@ -19,9 +19,10 @@ locals {
   use_local_modules_default = local.env_config.locals.use_local_modules_default
   use_local_modules         = lower(get_env("INFRA_LOCAL_MODULES", tostring(local.use_local_modules_default))) == "true"
 
-  # Local stacks clone the full repo via git::file so wrapper paths such as
-  # ${path.module}/../../modules/* resolve inside the Terragrunt cache.
-  module_source_prefix = local.use_local_modules ? "git::file://${get_repo_root()}//wrappers" : "git::https://github.com/sandjaie/unitsync-aws-infra.git//wrappers"
+  # Local stacks copy the full working tree so wrapper paths such as
+  # ${path.module}/../../modules/* resolve inside the Terragrunt cache, including
+  # new uncommitted wrapper/module files during development.
+  module_source_prefix = local.use_local_modules ? "${get_repo_root()}//wrappers" : "git::https://github.com/sandjaie/unitsync-aws-infra.git//wrappers"
   module_source_suffix = local.use_local_modules ? "" : "?ref=${local.module_ref}"
 
   common_tags = merge(

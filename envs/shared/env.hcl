@@ -17,6 +17,9 @@ locals {
     Environment = local.env
   }
 
+  route53_zone_name    = "unitsync.one"
+  route53_zone_comment = "UnitSync primary zone"
+
   ecr_pull_account_ids = [
     "928747699841", # staging
     "982503294631", # production
