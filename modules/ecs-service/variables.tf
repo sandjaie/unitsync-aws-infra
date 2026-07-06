@@ -199,6 +199,12 @@ variable "health_check_grace_period_seconds" {
   default     = 60
 }
 
+variable "enable_execute_command" {
+  description = "Enable ECS Exec (SSM session) on the backend service."
+  type        = bool
+  default     = false
+}
+
 variable "migrate_repository_url" {
   description = "ECR repository URL for the dedicated Flyway migration image (Flyway CLI + this release's SQL migration files)."
   type        = string

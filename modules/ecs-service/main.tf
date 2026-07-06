@@ -291,6 +291,19 @@ data "aws_iam_policy_document" "task_inline" {
       "${aws_cloudwatch_log_group.backend.arn}:*",
     ]
   }
+
+  # ECS Exec (SSM session channels). ssmmessages actions cannot be resource-scoped.
+  statement {
+    sid    = "EcsExec"
+    effect = "Allow"
+    actions = [
+      "ssmmessages:CreateControlChannel",
+      "ssmmessages:CreateDataChannel",
+      "ssmmessages:OpenControlChannel",
+      "ssmmessages:OpenDataChannel",
+    ]
+    resources = ["*"]
+  }
 }
 
 resource "aws_iam_role_policy" "task_inline" {
@@ -400,11 +413,12 @@ resource "aws_ecs_task_definition" "backend" {
 }
 
 resource "aws_ecs_service" "backend" {
-  name            = local.service_name
-  cluster         = aws_ecs_cluster.this.id
-  task_definition = aws_ecs_task_definition.backend.arn
-  desired_count   = var.desired_count
-  launch_type     = "FARGATE"
+  name                   = local.service_name
+  cluster                = aws_ecs_cluster.this.id
+  task_definition        = aws_ecs_task_definition.backend.arn
+  desired_count          = var.desired_count
+  launch_type            = "FARGATE"
+  enable_execute_command = var.enable_execute_command
 
   health_check_grace_period_seconds = var.health_check_grace_period_seconds
 

@@ -31,6 +31,7 @@ locals {
   # The backend security group must allow inbound traffic only from the ALB.
   fargate_subnet_tier      = "public"
   fargate_assign_public_ip = true
+  enable_execute_command   = true
   enable_nat_gateway       = false
   enable_vpc_endpoints     = false
   vpc_endpoint_services    = []

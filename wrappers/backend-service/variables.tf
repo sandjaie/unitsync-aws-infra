@@ -133,3 +133,9 @@ variable "image_tag" {
   description = "Concrete immutable backend image tag to deploy."
   type        = string
 }
+
+variable "enable_execute_command" {
+  description = "Enable ECS Exec (SSM session) on the backend service."
+  type        = bool
+  default     = false
+}

@@ -30,6 +30,7 @@ locals {
   # egress choice because the backend also calls public third-party APIs.
   fargate_subnet_tier      = "private"
   fargate_assign_public_ip = false
+  enable_execute_command   = false
   enable_nat_gateway       = true
   enable_vpc_endpoints     = false
   vpc_endpoint_services    = []

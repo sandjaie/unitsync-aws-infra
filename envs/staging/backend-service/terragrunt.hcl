@@ -118,4 +118,5 @@ inputs = merge(local.env_config.locals.common_inputs, {
   uploads_bucket_name          = dependency.storage.outputs.uploads_bucket_name
   reports_bucket_name          = dependency.storage.outputs.reports_bucket_name
   image_tag                    = local.env_config.locals.backend_image_tag
+  enable_execute_command       = local.env_config.locals.enable_execute_command
 })

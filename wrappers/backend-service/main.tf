@@ -34,4 +34,5 @@ module "ecs_service" {
   uploads_bucket_name          = var.uploads_bucket_name
   reports_bucket_name          = var.reports_bucket_name
   image_tag                    = var.image_tag
+  enable_execute_command       = var.enable_execute_command
 }

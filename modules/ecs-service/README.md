@@ -15,6 +15,7 @@
 | <a name="input_database_password_secret_arn"></a> [database\_password\_secret\_arn](#input\_database\_password\_secret\_arn) | Secrets Manager secret ARN containing the RDS managed master user password JSON. | `string` | n/a | yes |
 | <a name="input_database_url_secret_arn"></a> [database\_url\_secret\_arn](#input\_database\_url\_secret\_arn) | ARN of the IaC-composed DATABASE\_URL secret from app-config. | `string` | n/a | yes |
 | <a name="input_desired_count"></a> [desired\_count](#input\_desired\_count) | Number of backend tasks. Always-on per decisions §9 (no scale-to-zero). | `number` | `1` | no |
+| <a name="input_enable_execute_command"></a> [enable\_execute\_command](#input\_enable\_execute\_command) | Enable ECS Exec (SSM session) on the backend service. | `bool` | `false` | no |
 | <a name="input_env"></a> [env](#input\_env) | Long environment name. | `string` | n/a | yes |
 | <a name="input_env_slug"></a> [env\_slug](#input\_env\_slug) | Short environment slug used in AWS names. | `string` | n/a | yes |
 | <a name="input_flyway_image_tag"></a> [flyway\_image\_tag](#input\_flyway\_image\_tag) | Immutable tag of the migration image in migrate\_repository\_url to run for this release's schema migration. | `string` | n/a | yes |
