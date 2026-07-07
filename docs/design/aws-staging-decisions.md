@@ -68,7 +68,10 @@ out under **Core action**.
 Always-on runtime secret keys (the minimal staging boot set):
 
 - `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_ACCESS_TOKEN`
+- `WHATSAPP_APP_ID`, `WHATSAPP_BUSINESS_ACCOUNT_ID`, `WHATSAPP_PHONE_NUMBER_ID`
 - `PLATFORM_TOTP_ENCRYPTION_KEY` (non-rotating — see below)
+- `INTERNAL_OPS_TOKEN` (ops token for token-gated internal endpoints such as
+  `GET /internal/version`; unset → endpoint 404s)
 
 `SESSION_SECRET` is intentionally **not** a runtime key (core-confirmed 2026-07-01):
 with boot-required `WHATSAPP_APP_SECRET`, the app never reads a separate
@@ -115,8 +118,9 @@ Secrets Manager SDK at boot). The ECS task definition maps every always-on runti
 secret key into the container environment:
 
 - From `/us/<slug>/backend/runtime` JSON: `WHATSAPP_APP_SECRET`,
-  `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_ACCESS_TOKEN`,
-  `PLATFORM_TOTP_ENCRYPTION_KEY` (`WHATSAPP_APP_SECRET` and
+  `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_APP_ID`,
+  `WHATSAPP_BUSINESS_ACCOUNT_ID`, `WHATSAPP_PHONE_NUMBER_ID`,
+  `PLATFORM_TOTP_ENCRYPTION_KEY`, `INTERNAL_OPS_TOKEN` (`WHATSAPP_APP_SECRET` and
   `WHATSAPP_VERIFY_TOKEN` are hard-required at boot).
 - From `/us/<slug>/backend/database-url`: `DATABASE_URL` (IaC-composed from
   postgres stack outputs — see §6).
@@ -250,10 +254,11 @@ even though they're computed the exact same way as `BASE_DOMAIN`):
 
 ### Tier 3 — SSM config parameters (`/us/<slug>/backend/config/<NAME>`)
 
-WhatsApp per-env identifiers (genuinely external, Meta-assigned — cannot be
-derived): `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_BUSINESS_ACCOUNT_ID`,
-`WHATSAPP_PUBLIC_PHONE_E164`. Placeholder until operator-set. As of
-2026-07-01 these are the **only** SSM config parameters — every other
+WhatsApp per-env identifier (genuinely external, Meta-assigned — cannot be
+derived): `WHATSAPP_PUBLIC_PHONE_E164`. Placeholder until operator-set.
+`WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_BUSINESS_ACCOUNT_ID`, and `WHATSAPP_APP_ID`
+are stored in the runtime secret JSON (Tier 1) instead. As of 2026-07-07
+`WHATSAPP_PUBLIC_PHONE_E164` is the **only** SSM config parameter — every other
 non-secret value is either Tier 2 (derivable) or Tier 4 (omitted).
 
 ### Tier 4 — intentionally omitted from Terraform entirely
@@ -316,8 +321,10 @@ Intentionally **not** created (must-not-be-set / unread by code,
 - Health check: `GET /healthz` on container port **3000**.
 - Container secrets (`process.env`, no SDK): `DATABASE_URL` (database-url
   secret), `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`,
-  `WHATSAPP_ACCESS_TOKEN`, `PLATFORM_TOTP_ENCRYPTION_KEY` (runtime JSON keys),
-  and `REDIS_PASSWORD` (cache auth-token secret). No `SESSION_SECRET` — see §5.
+  `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_APP_ID`, `WHATSAPP_BUSINESS_ACCOUNT_ID`,
+  `WHATSAPP_PHONE_NUMBER_ID`, `PLATFORM_TOTP_ENCRYPTION_KEY`, `INTERNAL_OPS_TOKEN`
+  (runtime JSON keys), `REDIS_PASSWORD` (cache auth-token secret), and
+  `WHATSAPP_PUBLIC_PHONE_E164` (SSM config). No `SESSION_SECRET` — see §5.
 - Task role (least privilege, no static AWS keys):
   - S3 read/write on the three staging buckets.
   - `secretsmanager:GetSecretValue` on `/us/<slug>/backend/runtime/*`.

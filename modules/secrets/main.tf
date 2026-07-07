@@ -14,7 +14,11 @@ locals {
     "WHATSAPP_APP_SECRET",
     "WHATSAPP_VERIFY_TOKEN",
     "WHATSAPP_ACCESS_TOKEN",
+    "WHATSAPP_APP_ID",
+    "WHATSAPP_BUSINESS_ACCOUNT_ID",
+    "WHATSAPP_PHONE_NUMBER_ID",
     "PLATFORM_TOTP_ENCRYPTION_KEY",
+    "INTERNAL_OPS_TOKEN",
   ]
 
   database_url_secret_name      = "/${var.project_prefix}/${var.env_slug}/backend/database-url"
@@ -97,9 +101,9 @@ locals {
   #     decision G3), S3_ENDPOINT (breaks SigV4 presigning), discrete
   #     PGHOST/PGPORT/PGDATABASE/PG_USER (app reads DATABASE_URL only — G1).
   config_parameter_keys = [
-    # WhatsApp per-env identifiers (non-secret, Meta-assigned — not derivable)
-    "WHATSAPP_PHONE_NUMBER_ID",
-    "WHATSAPP_BUSINESS_ACCOUNT_ID",
+    # WhatsApp per-env identifier (non-secret, Meta-assigned — not derivable).
+    # WHATSAPP_PHONE_NUMBER_ID and WHATSAPP_BUSINESS_ACCOUNT_ID live in the
+    # runtime secret JSON (imported from staging ops); WHATSAPP_APP_ID too.
     "WHATSAPP_PUBLIC_PHONE_E164",
   ]
 

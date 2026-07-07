@@ -44,9 +44,7 @@ dependency "app_config" {
     database_url_secret_arn = "arn:aws:secretsmanager:ap-south-1:982503294631:secret:/us/prod/backend/database-url-AbCdEf"
     config_parameter_prefix = "/us/prod/backend/config"
     config_parameter_names = {
-      WHATSAPP_PHONE_NUMBER_ID     = "/us/prod/backend/config/WHATSAPP_PHONE_NUMBER_ID"
-      WHATSAPP_BUSINESS_ACCOUNT_ID = "/us/prod/backend/config/WHATSAPP_BUSINESS_ACCOUNT_ID"
-      WHATSAPP_PUBLIC_PHONE_E164   = "/us/prod/backend/config/WHATSAPP_PUBLIC_PHONE_E164"
+      WHATSAPP_PUBLIC_PHONE_E164 = "/us/prod/backend/config/WHATSAPP_PUBLIC_PHONE_E164"
     }
   }
 }

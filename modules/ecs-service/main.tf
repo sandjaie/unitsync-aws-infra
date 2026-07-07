@@ -359,8 +359,24 @@ resource "aws_ecs_task_definition" "backend" {
           valueFrom = "${var.runtime_secret_arn}:WHATSAPP_ACCESS_TOKEN::"
         },
         {
+          name      = "WHATSAPP_APP_ID"
+          valueFrom = "${var.runtime_secret_arn}:WHATSAPP_APP_ID::"
+        },
+        {
+          name      = "WHATSAPP_BUSINESS_ACCOUNT_ID"
+          valueFrom = "${var.runtime_secret_arn}:WHATSAPP_BUSINESS_ACCOUNT_ID::"
+        },
+        {
+          name      = "WHATSAPP_PHONE_NUMBER_ID"
+          valueFrom = "${var.runtime_secret_arn}:WHATSAPP_PHONE_NUMBER_ID::"
+        },
+        {
           name      = "PLATFORM_TOTP_ENCRYPTION_KEY"
           valueFrom = "${var.runtime_secret_arn}:PLATFORM_TOTP_ENCRYPTION_KEY::"
+        },
+        {
+          name      = "INTERNAL_OPS_TOKEN"
+          valueFrom = "${var.runtime_secret_arn}:INTERNAL_OPS_TOKEN::"
         },
         {
           name      = "REDIS_PASSWORD"
