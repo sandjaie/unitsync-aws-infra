@@ -68,7 +68,7 @@ Container registry is shared infrastructure:
 - Use one private ECR repository in the shared account for backend images, plus
   a second private ECR repository for the dedicated Flyway migrator image
   (Flyway CLI + this release's SQL migration files, decision G5).
-- Staging and production ECS services consume images from the same repositories by immutable tag or digest.
+- Staging and production ECS services consume images from the same repositories by tag or digest. Shared ECR tag mutability is `MUTABLE` so build tooling can overwrite tags.
 - Separate environment rollout is controlled by the ECS task definition image reference, not by separate registries.
 - Configure repository lifecycle policy and scan-on-push for both repositories.
 - The shared registry stack accepts staging and production account IDs for cross-account pull permissions.
