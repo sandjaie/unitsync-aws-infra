@@ -80,6 +80,23 @@ us-shared-ap-south-1-ecr-repository-backend-api-reg-01
 us-shared-ap-south-1-ecr-repository-migrate-reg-01
 ```
 
+Frontend build artifacts are shared infrastructure:
+
+- One private S3 bucket in the shared account for UnitSync Control Tower (uct) frontend build tarballs.
+- Versioning enabled; SSE-S3; block-all public access.
+- Key layout: `frontend/<app>/<ref-slug>-<sha7>-<env>.tar.gz` (write-once).
+- Lifecycle: expire objects under `frontend/` after 90 days.
+- Bucket policy grants asymmetric cross-account access:
+  - Build accounts: `s3:PutObject` on `frontend/*` only.
+  - Deploy accounts: `s3:GetObject` and prefix-scoped `s3:ListBucket` on `frontend/*` only — never `s3:PutObject`.
+- Staging is both build and deploy today; add production to deploy-only account IDs in Phase E.
+
+Recommended shared artifacts bucket name:
+
+```text
+us-shared-ap-south-1-s3-artifacts-reg-01
+```
+
 Initial backend shape:
 
 - One ECS cluster per environment.
@@ -306,12 +323,13 @@ Use current/latest major versions where practical, but pin exact versions in loc
 7. Cache module.
 8. Storage module.
 9. Shared registry module.
-10. Messaging and app-config modules.
-11. Ingress module.
-12. Backend service module.
-13. Individual frontend modules: CAC, Platform, Docs.
-14. Shared-account DNS module or cross-account DNS workflow.
-15. Observability modules.
-16. Staging apply and smoke test.
-17. Production plan from git tag.
-18. Production apply only after explicit approval.
+10. Shared frontend artifacts bucket module.
+11. Messaging and app-config modules.
+12. Ingress module.
+13. Backend service module.
+14. Individual frontend modules: CAC, Platform, Docs.
+15. Shared-account DNS module or cross-account DNS workflow.
+16. Observability modules.
+17. Staging apply and smoke test.
+18. Production plan from git tag.
+19. Production apply only after explicit approval.

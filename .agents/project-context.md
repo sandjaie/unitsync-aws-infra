@@ -59,6 +59,7 @@ us-tfstate-prod-ap-south-1-reg-01
 Shared stack:
 
 - `envs/shared/registry` -> one ECR backend repository for all environments.
+- `envs/shared/artifacts` -> one S3 bucket for uct frontend build tarballs (`frontend/*`).
 
 Workload stacks:
 
@@ -82,6 +83,16 @@ Workload stacks:
 - Staging backend inbound must be ALB-only through security groups.
 - Production uses private app subnets and NAT Gateway by default.
 - Avoid adding VPC endpoints by default unless the cost/security tradeoff is intentionally revisited.
+
+## Shared Artifacts Contract
+
+The shared artifacts stack accepts `artifacts_build_account_ids` and `artifacts_deploy_account_ids` through `envs/shared/env.hcl`.
+
+- Build accounts receive bucket-policy `s3:PutObject` on `frontend/*` only.
+- Deploy accounts receive `s3:GetObject` and prefix-scoped `s3:ListBucket` only — never `s3:PutObject`.
+- Staging is both build and deploy today. Add production to `artifacts_deploy_account_ids` only in Phase E.
+
+Workload IAM roles in each account must mirror this split (build role writes, deploy role reads).
 
 ## Shared ECR Contract
 

@@ -25,6 +25,17 @@ locals {
     "982503294631", # production
   ]
 
+  # Shared frontend artifact bucket (envs/shared/artifacts). Build accounts may
+  # PutObject on frontend/*; deploy accounts may read only. Add production to
+  # artifacts_deploy_account_ids in Phase E when prod app-deploy exists.
+  artifacts_build_account_ids = [
+    "928747699841", # staging — uct build / CI push
+  ]
+
+  artifacts_deploy_account_ids = [
+    "928747699841", # staging — uct deploy / CI pull
+  ]
+
   common_inputs = {
     env            = local.env
     env_slug       = local.env_slug
