@@ -54,7 +54,7 @@ The wrapper layer is deliberate. Atomic modules stay focused and reusable, while
 ## Stack Order
 
 ```text
-shared/registry -> network -> certificates -> postgres -> cache -> storage -> messaging -> app-config -> ingress -> backend-service -> frontend-cac -> frontend-platform -> frontend-docs -> observability
+shared/registry -> shared/artifacts -> network -> certificates -> postgres -> cache -> storage -> messaging -> app-config -> ingress -> backend-service -> frontend-cac -> frontend-platform -> frontend-docs -> observability
 ```
 
 | Stack | Wrapper | Atomic modules |
@@ -65,6 +65,7 @@ shared/registry -> network -> certificates -> postgres -> cache -> storage -> me
 | `cache` | `wrappers/cache` | `modules/redis` |
 | `storage` | `wrappers/storage` | `modules/storage` |
 | `shared/registry` | `wrappers/registry` | `modules/ecr` |
+| `shared/artifacts` | `wrappers/artifacts` | `modules/artifacts` |
 | `messaging` | `wrappers/messaging` | `modules/sqs` |
 | `app-config` | `wrappers/app-config` | `modules/secrets` |
 | `ingress` | `wrappers/ingress` | `modules/alb` |
@@ -82,6 +83,7 @@ Terragrunt derives state keys from each environment stack path:
 
 ```text
 s3://us-tfstate-shared-ap-south-1-reg-01/shared/registry/tofu.tfstate
+s3://us-tfstate-shared-ap-south-1-reg-01/shared/artifacts/tofu.tfstate
 
 s3://us-tfstate-stg-ap-south-1-reg-01/staging/network/tofu.tfstate
 s3://us-tfstate-stg-ap-south-1-reg-01/staging/certificates/tofu.tfstate

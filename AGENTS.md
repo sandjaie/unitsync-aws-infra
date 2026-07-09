@@ -57,7 +57,7 @@ root.hcl        # shared Terragrunt backend/provider/version generation
 ## Stack Order
 
 ```text
-shared/registry -> network -> certificates -> postgres -> cache -> storage -> messaging -> app-config -> ingress -> backend-service -> frontend-cac -> frontend-platform -> frontend-docs -> observability
+shared/registry -> shared/artifacts -> network -> certificates -> postgres -> cache -> storage -> messaging -> app-config -> ingress -> backend-service -> frontend-cac -> frontend-platform -> frontend-docs -> observability
 ```
 
 Between `postgres` and `backend-service`, run the one-shot Flyway migration task
