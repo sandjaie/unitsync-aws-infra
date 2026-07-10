@@ -13,14 +13,13 @@ locals {
   }
 }
 
-# Shared image registries. Mutable tags so CI/uct can retag the same name
-# (e.g. branch or env pointers) on each push; scan-on-push remains on.
-#trivy:ignore:AWS-0031 Mutable tags are an explicit day-one build ergonomics decision; pin deploys by digest when immutability is required.
+# Shared image registries. Immutable tags so a tag always maps to one digest;
+# CI/UCT must push unique tags (git SHA / release id). Scan-on-push remains on.
 resource "aws_ecr_repository" "this" {
   for_each = local.repositories
 
   name                 = "${var.name_prefix}-ecr-repository-${each.key}-reg-01"
-  image_tag_mutability = "MUTABLE"
+  image_tag_mutability = "IMMUTABLE"
 
   image_scanning_configuration {
     scan_on_push = true
