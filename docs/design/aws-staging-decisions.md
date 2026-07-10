@@ -339,18 +339,15 @@ Intentionally **not** created (must-not-be-set / unread by code,
 
 - A one-shot ECS task (`*-ecs-task-flyway-migrate-*`) runs a dedicated migrator
   image (Flyway CLI + this release's SQL migration files, built and pushed to
-  the shared `migrate` ECR repository, tagged via `flyway_image_tag`) against
-  RDS **before** the backend service takes traffic.
-- The Flyway task definition and the backend service are both declared in
-  `modules/ecs-service`, so the gate is enforced in-apply: a `null_resource`
-  runs the migration task (`aws ecs run-task` + wait) and `aws_ecs_service.backend`
-  `depends_on` it. This re-runs only when the Flyway task definition changes
-  (i.e. `flyway_image_tag` is bumped for a schema-changing release), and fails
-  the `tofu apply` if `migrate` does not exit 0 — the service is never
-  created/updated against an unmigrated database.
-- Requires the `aws` CLI and ECS `RunTask`/`DescribeTasks`/`PassRole`
-  permissions in the apply-time credentials (the same profile already used for
-  `terragrunt apply`).
+  the shared `migrate` ECR repository) against RDS **before** the backend
+  service takes traffic.
+- Terraform seeds the Flyway task definition family in `modules/ecs-service`.
+  **UCT** owns subsequent revisions and the migrate-before-rollout gate: it
+  renders, preflights, registers, and runs Flyway (`aws ecs run-task` + wait)
+  before updating the backend service. Backend rollout must not proceed unless
+  `migrate` exits 0.
+- Requires the app-deploy OIDC role (or equivalent) to have ECS
+  `RunTask`/`DescribeTasks`/`PassRole` permissions for the Flyway task family.
 
 ## 11. Frontends — per-environment build args (not promotable bundles)
 

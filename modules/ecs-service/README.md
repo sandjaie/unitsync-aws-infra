@@ -47,15 +47,20 @@
 
 | Name | Description |
 | ---- | ----------- |
+| <a name="output_assign_public_ip"></a> [assign\_public\_ip](#output\_assign\_public\_ip) | Whether Fargate tasks receive public IP addresses. |
 | <a name="output_backend_log_group_arn"></a> [backend\_log\_group\_arn](#output\_backend\_log\_group\_arn) | CloudWatch log group ARN for the backend service. |
 | <a name="output_backend_task_definition_arn"></a> [backend\_task\_definition\_arn](#output\_backend\_task\_definition\_arn) | Backend ECS task definition ARN. |
 | <a name="output_backend_task_family"></a> [backend\_task\_family](#output\_backend\_task\_family) | Backend ECS task definition family. |
 | <a name="output_cluster_arn"></a> [cluster\_arn](#output\_cluster\_arn) | ECS cluster ARN. |
 | <a name="output_cluster_name"></a> [cluster\_name](#output\_cluster\_name) | ECS cluster name. |
+| <a name="output_container_port"></a> [container\_port](#output\_container\_port) | Backend container and ALB target port. |
 | <a name="output_execution_role_arn"></a> [execution\_role\_arn](#output\_execution\_role\_arn) | ECS task execution role ARN. |
+| <a name="output_flyway_log_group_arn"></a> [flyway\_log\_group\_arn](#output\_flyway\_log\_group\_arn) | CloudWatch log group ARN for Flyway migrations. |
 | <a name="output_flyway_task_definition_arn"></a> [flyway\_task\_definition\_arn](#output\_flyway\_task\_definition\_arn) | Flyway one-shot migration task definition ARN. |
 | <a name="output_flyway_task_family"></a> [flyway\_task\_family](#output\_flyway\_task\_family) | Flyway ECS task definition family. |
 | <a name="output_service_arn"></a> [service\_arn](#output\_service\_arn) | Backend ECS service ARN. |
 | <a name="output_service_name"></a> [service\_name](#output\_service\_name) | ECS service name. |
+| <a name="output_task_cpu"></a> [task\_cpu](#output\_task\_cpu) | Fargate CPU units used by backend and Flyway task definitions. |
+| <a name="output_task_memory"></a> [task\_memory](#output\_task\_memory) | Fargate memory in MiB used by backend and Flyway task definitions. |
 | <a name="output_task_role_arn"></a> [task\_role\_arn](#output\_task\_role\_arn) | ECS task (application) role ARN. |
 <!-- END_TF_DOCS -->

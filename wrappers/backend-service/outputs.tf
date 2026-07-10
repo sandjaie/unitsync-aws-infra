@@ -42,3 +42,28 @@ output "backend_log_group_arn" {
   description = "CloudWatch log group ARN for the backend service."
   value       = module.ecs_service.backend_log_group_arn
 }
+
+output "flyway_log_group_arn" {
+  description = "CloudWatch log group ARN for Flyway migrations."
+  value       = module.ecs_service.flyway_log_group_arn
+}
+
+output "task_cpu" {
+  description = "Fargate CPU units used by backend and Flyway task definitions."
+  value       = module.ecs_service.task_cpu
+}
+
+output "task_memory" {
+  description = "Fargate memory in MiB used by backend and Flyway task definitions."
+  value       = module.ecs_service.task_memory
+}
+
+output "container_port" {
+  description = "Backend container and ALB target port."
+  value       = module.ecs_service.container_port
+}
+
+output "assign_public_ip" {
+  description = "Whether Fargate tasks receive public IP addresses."
+  value       = module.ecs_service.assign_public_ip
+}

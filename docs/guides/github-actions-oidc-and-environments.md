@@ -399,11 +399,21 @@ repo:sandjaie/unitsync-aws-infra:environment:production
 - [App AWS architecture §7 CI/CD](https://github.com/sandjaie/UnitSync/blob/develop/docs/infra/aws/aws-architecture.md) — deploy workflows and `aws-ops.sh` (in `~/dev/unitsync`)
 - [naming-conventions.md](../design/naming-conventions.md) — IAM role naming pattern
 
-## Task definition ownership (Epic 62 Phase B)
+## Task definition ownership (UCT)
 
-The backend and Flyway ECS task definitions use `lifecycle { ignore_changes = [container_definitions] }` in `modules/ecs-service`. The backend ECS **service** also ignores `task_definition` changes so a deploy pipeline can point the service at a CI-registered revision without the next `terragrunt apply` reverting it. Terraform seeds the task-def **shape** once; the **UnitSync** deploy pipeline registers new revisions (image digest/tag) via `aws ecs register-task-definition` and updates the service.
+**Terraform** (`unitsync-aws-infra`) is the infrastructure and seed owner: cluster, service, IAM roles, log groups, networking, and the initial backend/Flyway task definition revisions created at apply time.
 
-When changing task-def shape (secrets map, cpu/mem, log config), temporarily remove `ignore_changes`, apply, then restore it — or accept one deliberate revert window.
+**UCT** is the sole task-definition and deployment owner after seed. It renders, preflights, registers, and runs Flyway before backend rollout, then registers backend revisions and updates the ECS service. Task-shape changes (image, env, secrets, command, cpu/mem, log config, and the rest of the container definition) live in UCT’s committed specification — not in a temporary Terraform `ignore_changes` toggle.
+
+The backend and Flyway ECS task definitions use `lifecycle { ignore_changes = [container_definitions] }` in `modules/ecs-service` so `terragrunt apply` does not revert UCT-registered revisions. The backend ECS **service** also ignores `task_definition` for the same reason.
+
+Before release, UCT runs an infrastructure-contract gate (`npm run verify:infra-contract`) against Terragrunt outputs from `backend-service`. That gate requires the published facts UCT needs to render and deploy, including:
+
+- `flyway_log_group_arn`
+- `task_cpu`
+- `task_memory`
+- `container_port`
+- `assign_public_ip`
 
 ## References
 
