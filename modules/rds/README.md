@@ -7,7 +7,7 @@
 | <a name="input_aws_region"></a> [aws\_region](#input\_aws\_region) | AWS region for this environment. | `string` | n/a | yes |
 | <a name="input_db_name"></a> [db\_name](#input\_db\_name) | Initial database name created on the instance. | `string` | `"unitsync"` | no |
 | <a name="input_deletion_protection"></a> [deletion\_protection](#input\_deletion\_protection) | Enable deletion protection on the instance. Defaults to true in production, false otherwise (override if needed). | `bool` | `null` | no |
-| <a name="input_engine_version"></a> [engine\_version](#input\_engine\_version) | Postgres engine version (major or major.minor). | `string` | `"16"` | no |
+| <a name="input_engine_version"></a> [engine\_version](#input\_engine\_version) | Postgres engine version (major or major.minor). Production must be major 18+. | `string` | `"16"` | no |
 | <a name="input_env"></a> [env](#input\_env) | Long environment name. | `string` | n/a | yes |
 | <a name="input_env_slug"></a> [env\_slug](#input\_env\_slug) | Short environment slug used in AWS names. | `string` | n/a | yes |
 | <a name="input_instance_class"></a> [instance\_class](#input\_instance\_class) | RDS instance class. | `string` | `"db.t4g.micro"` | no |

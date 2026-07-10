@@ -50,9 +50,14 @@ variable "security_group_id" {
 }
 
 variable "engine_version" {
-  description = "Postgres engine version (major or major.minor)."
+  description = "Postgres engine version (major or major.minor). Production must be major 18+."
   type        = string
   default     = "16"
+
+  validation {
+    condition     = var.env != "production" || tonumber(split(".", var.engine_version)[0]) >= 18
+    error_message = "Production PostgreSQL must use major version 18 or higher (e.g. 18.4). Staging may remain on 16 until an intentional upgrade."
+  }
 }
 
 variable "instance_class" {

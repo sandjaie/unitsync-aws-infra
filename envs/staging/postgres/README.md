@@ -2,6 +2,8 @@
 
 RDS PostgreSQL for the backend application.
 
+Engine version is pinned in `envs/staging/env.hcl` as `postgres_engine_version` (major 16 today). Production first-apply must use major 18 — see `envs/production/env.hcl`.
+
 Run the Flyway migration task after this stack is applied and before gating the backend rollout. See [aws-staging-decisions.md](../../../docs/design/aws-staging-decisions.md) (G5).
 
 <!-- BEGIN_STACK_DOCS -->

@@ -44,6 +44,10 @@ locals {
   # alongside backend_image_tag whenever a release changes the schema.
   flyway_image_tag = "flyway-v0294-30a27d45"
 
+  # Pin staging RDS to major 16 (live is currently 16.13). Do not bump this
+  # without an intentional staging major-version upgrade plan.
+  postgres_engine_version = "16"
+
   extra_tags = {
     Environment = local.env
   }

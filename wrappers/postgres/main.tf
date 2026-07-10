@@ -11,4 +11,5 @@ module "rds" {
   vpc_id             = var.vpc_id
   private_subnet_ids = var.private_subnet_ids
   security_group_id  = var.database_sg_id
+  engine_version     = var.engine_version
 }

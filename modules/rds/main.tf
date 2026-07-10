@@ -4,7 +4,7 @@ locals {
   parameter_group_name = "${var.name_prefix}-rds-parameter-group-postgres-core-reg-01"
 
   # Parameter group family is "postgres<major>". Derive the major version from
-  # engine_version, which may be "16" or "16.4".
+  # engine_version, which may be "16", "18", or "18.4".
   engine_major           = split(".", var.engine_version)[0]
   parameter_group_family = "postgres${local.engine_major}"
 

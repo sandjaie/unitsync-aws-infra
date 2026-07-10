@@ -41,3 +41,9 @@ variable "database_sg_id" {
   description = "Database security group ID."
   type        = string
 }
+
+variable "engine_version" {
+  description = "Postgres engine version (major or major.minor). Production must be major 18+."
+  type        = string
+  default     = "16"
+}
