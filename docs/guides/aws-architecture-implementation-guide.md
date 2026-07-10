@@ -395,6 +395,7 @@ RDS PostgreSQL:
 
 - DB subnet group using private data subnets.
 - PostgreSQL latest supported major in `ap-south-1`; preferred target is PostgreSQL 18 if available.
+- Production first apply is gated to major 18+ via `postgres_engine_version` in `envs/production/env.hcl` (currently `18.4`) and a module validation. Staging stays on major 16 until upgraded intentionally.
 - Encrypted storage.
 - Automated backups.
 - `publicly_accessible = false`.

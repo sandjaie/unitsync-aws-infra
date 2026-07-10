@@ -121,6 +121,8 @@ Version policy:
 - Target PostgreSQL latest major supported by RDS in `ap-south-1`.
 - Current desired target is PostgreSQL 18 if available in the selected region and instance class.
 - If PostgreSQL 18 is unavailable at implementation time, choose the latest RDS-supported major and record the downgrade reason.
+- **Staging (applied):** major 16 via `envs/staging/env.hcl` `postgres_engine_version` (live minor may drift with auto minor upgrades). Do not bump without an intentional upgrade plan.
+- **Production (not applied yet):** `envs/production/env.hcl` sets `postgres_engine_version = "18.4"`. The `modules/rds` validation rejects production applies with major < 18.
 
 Baseline:
 

@@ -25,4 +25,5 @@ inputs = merge(local.env_config.locals.common_inputs, {
   vpc_id             = dependency.network.outputs.vpc_id
   private_subnet_ids = dependency.network.outputs.private_subnet_ids
   database_sg_id     = dependency.network.outputs.database_sg_id
+  engine_version     = local.env_config.locals.postgres_engine_version
 })

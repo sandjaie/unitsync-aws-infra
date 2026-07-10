@@ -43,6 +43,11 @@ locals {
   # alongside backend_image_tag whenever a release changes the schema.
   flyway_image_tag = "bootstrap-placeholder"
 
+  # Production Postgres has not been applied yet. First apply MUST use major 18
+  # (prefer the latest RDS-supported 18.x in ap-south-1; currently 18.4).
+  # The rds module rejects production engine_version with major < 18.
+  postgres_engine_version = "18.4"
+
   extra_tags = {
     Environment = local.env
   }
