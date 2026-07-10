@@ -28,15 +28,20 @@ Image tags come from `env.hcl`: `backend_image_tag`, `flyway_image_tag`.
 
 | Output | Description |
 | --- | --- |
+| `assign_public_ip` | Whether Fargate tasks receive public IP addresses. |
 | `backend_log_group_arn` | CloudWatch log group ARN for the backend service. |
 | `backend_task_family` | Backend ECS task definition family. |
+| `container_port` | Backend container and ALB target port. |
 | `ecs_cluster_arn` | ECS cluster ARN. |
 | `ecs_cluster_name` | ECS cluster name. |
 | `ecs_execution_role_arn` | ECS task execution role ARN. |
 | `ecs_service_arn` | Backend ECS service ARN. |
 | `ecs_service_name` | ECS service name. |
 | `ecs_task_role_arn` | ECS task role ARN. |
+| `flyway_log_group_arn` | CloudWatch log group ARN for Flyway migrations. |
 | `flyway_task_family` | Flyway ECS task definition family. |
+| `task_cpu` | Fargate CPU units used by backend and Flyway task definitions. |
+| `task_memory` | Fargate memory in MiB used by backend and Flyway task definitions. |
 
 ## Apply
 

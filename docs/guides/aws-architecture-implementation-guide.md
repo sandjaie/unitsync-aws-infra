@@ -677,15 +677,14 @@ Implementation scope:
 - Task execution role.
 - Task role with least-privilege access to S3, SQS, Secrets Manager, SSM, logs, RDS, and Redis.
 - One-shot Flyway task definition (`${name_prefix}-ecs-task-flyway-migrate-reg-01`),
-  running the migrator image from Phase 13.5 against RDS. A `null_resource` in
-  `modules/ecs-service` runs it via `aws ecs run-task` + wait during `tofu apply`,
-  and `aws_ecs_service.backend` `depends_on` that resource — the service is never
-  created/updated unless `migrate` exits 0. It connects to
+  seeded by Terraform and owned thereafter by UCT. UCT renders, preflights,
+  registers, and runs it via `aws ecs run-task` + wait against RDS **before**
+  backend rollout — the service must not take traffic unless `migrate` exits 0.
+  The seed definition connects to
   `jdbc:postgresql://<rds-endpoint>:5432/unitsync?sslmode=require` as user `app`;
-  the password is injected from the RDS managed master user secret. Requires the
-  `aws` CLI and ECS `RunTask`/`DescribeTasks`/`PassRole` permissions in the
-  apply-time credentials (the same profile already used for `terragrunt apply`).
-- Runtime consumes `repository_url`, `migrate_repository_url`, `flyway_image_tag`, `queue_url`, `queue_arn`, `runtime_secret_name`, `config_parameter_prefix`, database endpoint, Redis endpoint, bucket names, and target group ARN from upstream stacks.
+  the password is injected from the RDS managed master user secret. Subsequent
+  container-shape changes live in UCT’s committed specification.
+- Runtime consumes `repository_url`, `migrate_repository_url`, `flyway_image_tag`, `queue_url`, `queue_arn`, `runtime_secret_name`, `config_parameter_prefix`, database endpoint, Redis endpoint, bucket names, and target group ARN from upstream stacks. Published stack outputs also include the UCT infrastructure-contract facts (`flyway_log_group_arn`, `task_cpu`, `task_memory`, `container_port`, `assign_public_ip`).
 
 Staging Fargate network:
 
@@ -808,7 +807,7 @@ Gate:
 
 Goal: create the minimum operational visibility for staging.
 
-Implementation scope:
+Implementation scope
 
 - CloudWatch log groups.
 - Log retention policies.

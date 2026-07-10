@@ -33,6 +33,11 @@ output "backend_log_group_arn" {
   value       = aws_cloudwatch_log_group.backend.arn
 }
 
+output "flyway_log_group_arn" {
+  description = "CloudWatch log group ARN for Flyway migrations."
+  value       = aws_cloudwatch_log_group.flyway.arn
+}
+
 output "backend_task_definition_arn" {
   description = "Backend ECS task definition ARN."
   value       = aws_ecs_task_definition.backend.arn
@@ -51,5 +56,25 @@ output "execution_role_arn" {
 output "task_role_arn" {
   description = "ECS task (application) role ARN."
   value       = aws_iam_role.task.arn
+}
+
+output "task_cpu" {
+  description = "Fargate CPU units used by backend and Flyway task definitions."
+  value       = var.task_cpu
+}
+
+output "task_memory" {
+  description = "Fargate memory in MiB used by backend and Flyway task definitions."
+  value       = var.task_memory
+}
+
+output "container_port" {
+  description = "Backend container and ALB target port."
+  value       = var.container_port
+}
+
+output "assign_public_ip" {
+  description = "Whether Fargate tasks receive public IP addresses."
+  value       = var.assign_public_ip
 }
 

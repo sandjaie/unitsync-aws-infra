@@ -419,11 +419,10 @@ resource "aws_ecs_task_definition" "backend" {
   })
 
   lifecycle {
-    # The image tag is a release pointer owned by the UnitSync app repo deploy
-    # pipeline (Epic 62 Phase B), which registers new revisions on every deploy.
-    # Terraform owns the task-def shape (cpu/mem, secrets, roles, log config),
-    # not the running image. Without this, terragrunt apply reverts the deployed
-    # revision to the seed tag from env.hcl.
+    # Terraform seeds this task definition at creation. UCT owns subsequent
+    # backend revisions, including the complete container shape (image, env,
+    # secrets, command, log config). ignore_changes on container_definitions is
+    # intentional so terragrunt apply does not revert UCT-registered revisions.
     ignore_changes = [container_definitions]
   }
 }
@@ -457,82 +456,22 @@ resource "aws_ecs_service" "backend" {
     Component = "ecs-service"
   })
 
-  # Codex PR#3 (P1, valid): the Flyway task definition and this service were
-  # both created in the same apply, so the documented "migrate before traffic"
-  # runbook step (decision G5) could not actually run first. Gate the service
-  # on a successful migration run instead of relying on operator sequencing.
-  depends_on = [null_resource.flyway_migrate]
-
   lifecycle {
-    # Codex PR#11 (P2): ignore_changes on the task definition alone does not
-    # stop apply from resetting the service pointer after CI registers a new
-    # revision and updates the service. The deploy pipeline owns the running
-    # task definition revision; Terraform owns everything else on the service.
+    # UCT owns the running task definition revision after seed. ignore_changes
+    # on task_definition keeps terragrunt apply from resetting the service
+    # pointer after UCT registers a new revision and updates the service.
     ignore_changes = [task_definition]
   }
-}
-
-# One-shot RunTask + wait, executed during `tofu apply` against the freshly
-# registered Flyway task definition. Re-runs only when the task definition
-# changes (new flyway_image_tag, command, etc.) so an unrelated change to the
-# backend service does not re-run migrations. Requires the `aws` CLI and ECS
-# RunTask/DescribeTasks/PassRole permissions in the apply-time credentials.
-resource "null_resource" "flyway_migrate" {
-  triggers = {
-    task_definition_arn = aws_ecs_task_definition.flyway.arn
-  }
-
-  provisioner "local-exec" {
-    command = <<-EOT
-      set -euo pipefail
-
-      TASK_ARN=$(aws ecs run-task \
-        --region "${var.aws_region}" \
-        --cluster "${aws_ecs_cluster.this.name}" \
-        --task-definition "${aws_ecs_task_definition.flyway.arn}" \
-        --launch-type FARGATE \
-        --network-configuration "awsvpcConfiguration={subnets=[${join(",", var.backend_subnet_ids)}],securityGroups=[${var.security_group_id}],assignPublicIp=${var.assign_public_ip ? "ENABLED" : "DISABLED"}}" \
-        --query 'tasks[0].taskArn' --output text)
-
-      if [ -z "$TASK_ARN" ] || [ "$TASK_ARN" = "None" ]; then
-        echo "Failed to start the Flyway migration task" >&2
-        exit 1
-      fi
-      echo "Started Flyway migration task: $TASK_ARN"
-
-      aws ecs wait tasks-stopped \
-        --region "${var.aws_region}" \
-        --cluster "${aws_ecs_cluster.this.name}" \
-        --tasks "$TASK_ARN"
-
-      EXIT_CODE=$(aws ecs describe-tasks \
-        --region "${var.aws_region}" \
-        --cluster "${aws_ecs_cluster.this.name}" \
-        --tasks "$TASK_ARN" \
-        --query 'tasks[0].containers[0].exitCode' --output text)
-
-      if [ "$EXIT_CODE" != "0" ]; then
-        echo "Flyway migration failed (container exit code $EXIT_CODE); see CloudWatch Logs at ${aws_cloudwatch_log_group.flyway.name}" >&2
-        exit 1
-      fi
-      echo "Flyway migration completed successfully."
-    EOT
-  }
-
-  depends_on = [
-    aws_ecs_task_definition.flyway,
-    aws_iam_role_policy.execution_inline,
-    aws_iam_role_policy.task_inline,
-  ]
 }
 
 # --------------------------------------------------------------------------- #
 # Flyway one-shot migration task (decisions §10, G5)
 #
-# This task definition is NOT backed by a service. The runbook invokes it as a
-# one-shot RunTask against RDS BEFORE the backend service takes traffic; backend
-# rollout is gated on a successful Flyway `migrate`. It reuses the execution and
-# task roles defined above.
+# This task definition is NOT backed by a service. Terraform seeds it at
+# creation; UCT owns subsequent Flyway revisions (complete container shape),
+# renders/preflights/registers the task definition, and runs it as a one-shot
+# RunTask against RDS BEFORE backend rollout. Backend rollout is gated on a
+# successful Flyway `migrate`. It reuses the execution and task roles above.
 # --------------------------------------------------------------------------- #
 
 resource "aws_ecs_task_definition" "flyway" {
@@ -584,6 +523,9 @@ resource "aws_ecs_task_definition" "flyway" {
   })
 
   lifecycle {
+    # Terraform seeds this task definition at creation. UCT owns subsequent
+    # Flyway revisions, including the complete container shape.
+    # ignore_changes on container_definitions is intentional.
     ignore_changes = [container_definitions]
   }
 }
