@@ -575,11 +575,16 @@ cmd_down() {
       --desired-count 0 \
       --output text \
       --query 'service.serviceName' >/dev/null
-    wait_ecs_running 0 0 || true
+    if ! wait_ecs_running 0 0; then
+      print_status_panel
+      die "ECS did not drain to 0 within timeout; RDS left unchanged. Retry down."
+    fi
   else
     ok "ECS already desired=0"
   fi
 
+  # Re-read RDS in case it changed while waiting on ECS.
+  rds="$(rds_status)"
   case "${rds}" in
     available)
       info "Stopping RDS…"
@@ -587,17 +592,24 @@ cmd_down() {
         --db-instance-identifier "${RDS_INSTANCE}" \
         --output text \
         --query 'DBInstance.DBInstanceStatus' >/dev/null
-      wait_rds_status "stopped" || true
+      if ! wait_rds_status "stopped"; then
+        print_status_panel
+        die "RDS did not reach stopped within timeout. Retry status/down."
+      fi
       ;;
     stopped)
       ok "RDS already stopped"
       ;;
     stopping)
       info "RDS already stopping; waiting…"
-      wait_rds_status "stopped" || true
+      if ! wait_rds_status "stopped"; then
+        print_status_panel
+        die "RDS did not reach stopped within timeout. Retry status/down."
+      fi
       ;;
     *)
-      warn "RDS status is '${rds}'; not requesting stop. Wait and re-run status/down."
+      print_status_panel
+      die "RDS status is '${rds}'; cannot stop yet. Wait and retry down."
       ;;
   esac
 
@@ -653,7 +665,10 @@ cmd_up() {
   else
     ok "ECS already desired=1"
   fi
-  wait_ecs_running 1 1 || true
+  if ! wait_ecs_running 1 1; then
+    print_status_panel
+    die "ECS did not reach running>=1 within timeout. RDS is up; retry up or check the service."
+  fi
 
   printf '\n'
   print_status_panel
