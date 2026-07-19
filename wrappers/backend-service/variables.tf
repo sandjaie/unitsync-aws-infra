@@ -134,6 +134,18 @@ variable "image_tag" {
   type        = string
 }
 
+variable "task_cpu" {
+  description = "Fargate task CPU units for backend and Flyway task definitions."
+  type        = string
+  default     = "512"
+}
+
+variable "task_memory" {
+  description = "Fargate task memory (MiB) for backend and Flyway task definitions."
+  type        = string
+  default     = "1024"
+}
+
 variable "enable_execute_command" {
   description = "Enable ECS Exec (SSM session) on the backend service."
   type        = bool

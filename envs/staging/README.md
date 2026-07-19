@@ -47,6 +47,21 @@ Before the first backend rollout, run the one-shot Flyway migration task against
 | `storage` | [storage/README.md](storage/README.md) |
 <!-- END_ENV_STACK_INDEX -->
 
+## Cost pause (soft)
+
+When staging is idle, soft-pause ECS (desired count 0) and stop RDS without destroying stacks:
+
+```bash
+aws sso login --profile unitsync-staging-admin
+./scripts/env-cost-pause.sh status --env staging
+./scripts/env-cost-pause.sh down --env staging
+./scripts/env-cost-pause.sh up --env staging
+```
+
+Omit flags for interactive menus. Use `--yes` to skip confirmations.
+
+Does **not** stop ALB or ElastiCache billing. Stopped RDS auto-restarts after 7 days. Pause is outside Terraform — a later `terragrunt apply` on `backend-service` restores `desired_count >= 1`. See [cost-pause design](../../docs/superpowers/specs/2026-07-18-staging-cost-pause-design.md).
+
 ## Further reading
 
 - [AWS architecture implementation guide](../../docs/guides/aws-architecture-implementation-guide.md)

@@ -6,6 +6,8 @@ Run the one-shot Flyway migration ECS task (`*-ecs-task-flyway-migrate-*`) again
 
 Image tags come from `env.hcl`: `backend_image_tag`, `flyway_image_tag`.
 
+Staging task size is overridden in this stack to `task_cpu=256` / `task_memory=512` (Fargate 0.25 vCPU / 512 MiB). Production keeps the wrapper defaults (`512` / `1024`). Changing task size registers a new task definition and restarts the service.
+
 **Status (2026-07-01):** both images are now real, pushed tags in the shared registry — `backend_image_tag` = `develop-45d504b` (`backend-api` repository), `flyway_image_tag` = `flyway-v0294-30a27d45` (`migrate` repository). This stack is unblocked for apply once its dependencies (`network`, `certificates`, `postgres`, `cache`, `storage`, `messaging`, `app-config`, `ingress`) are applied and the Flyway migration task run above has succeeded.
 
 <!-- BEGIN_STACK_DOCS -->

@@ -116,5 +116,9 @@ inputs = merge(local.env_config.locals.common_inputs, {
   uploads_bucket_name          = dependency.storage.outputs.uploads_bucket_name
   reports_bucket_name          = dependency.storage.outputs.reports_bucket_name
   image_tag                    = local.env_config.locals.backend_image_tag
-  enable_execute_command       = local.env_config.locals.enable_execute_command
+  # Cost Optimization Hub / Compute Optimizer: staging utilization supports
+  # 0.25 vCPU / 512 MiB (~50% Fargate savings vs prior 512/1024 defaults).
+  task_cpu               = "256"
+  task_memory            = "512"
+  enable_execute_command = local.env_config.locals.enable_execute_command
 })
