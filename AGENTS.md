@@ -2,6 +2,10 @@
 
 This repository manages UnitSync AWS infrastructure with OpenTofu and Terragrunt.
 
+## Retirement status
+
+The project was scrapped and its paid application infrastructure was torn down on 23 October 2026. Read the [teardown record in README.md](README.md#project-retired--teardown-on-23-october-2026) before any cloud operation. The paid website/email DNS zone and free foundations were intentionally retained; shared/staging remote-state buckets were deleted. Treat the architecture and deployment workflows below and in `.agents/` as historical. Do not recreate infrastructure, bootstrap state, or resume deployment without a new explicit user request. Reconcile retained resources and private local state snapshots before any future plan/apply.
+
 Read this file before making changes. Use the deeper project notes in `.agents/` when the task touches architecture, Terragrunt layout, AWS accounts, validation, or release flow.
 
 ## Source Of Truth

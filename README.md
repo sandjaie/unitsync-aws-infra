@@ -2,7 +2,47 @@
 
 OpenTofu and Terragrunt infrastructure for UnitSync on AWS.
 
-Current intent:
+## Project retired — teardown on 23 October 2026
+
+The project was scrapped and its paid application infrastructure was removed at the owner's request. This repository preserves the original infrastructure definitions and historical deployment instructions; they do not describe the current deployed state. Do not bootstrap, apply, or resume deployment without a new explicit request.
+
+### Removed
+
+- Staging ECS backend, all three S3/CloudFront frontends, ALB, and their application DNS aliases.
+- RDS PostgreSQL, automated database snapshots/backups, and ElastiCache. No final database snapshot was retained.
+- Application and shared artifact buckets, including stored object versions and delete markers; all shared ECR images.
+- Application log groups and monitoring alarms, plus supporting resources in the destroyed stacks.
+- Shared and staging remote-state buckets, including their object history. The backend paths configured in this repository no longer exist.
+
+OpenTofu successfully destroyed 81 managed resources across 11 stacks. State-bucket removal and KMS scheduling were completed separately through AWS APIs.
+
+### Retained by request
+
+- The **paid** Route 53 hosted zone for `unitsync.one`, to preserve website and email DNS. All 11 main website/email records were verified unchanged.
+- The `docs.stg.unitsync.one` record pointing to the existing Cloudflare Pages site.
+- Free account/access foundations, staging VPC/subnets/security groups, ACM certificates, messaging queues, and the separate GitHub OIDC roles.
+- Empty shared ECR repositories and free billing dashboards/budgets. AWS accounts remain open.
+
+The retained DNS zone continues to incur charges. This teardown does not cancel charges already incurred.
+
+### Scheduled deletions
+
+- The backend runtime, database URL, and cache authentication secrets were marked for deletion with the configured seven-day recovery window. They were absent from the final active-secret inventory.
+- The shared state-encryption KMS key was verified in `PendingDeletion`, scheduled for **30 October 2026 at 22:31 Asia/Dubai**. This is a scheduled deletion, not confirmation that the key has already been permanently deleted.
+
+### Verification and local state
+
+The final 21 live checks found no remaining staging application services, database/cache backups, active secrets, logs, alarms, public IP allocations, EBS volumes, NAT gateways, VPC endpoints, S3 buckets, or shared container images. Bucket checks covered all four accounts. Separate checks found no compute, database, cache, disk, public IP, or NAT resources in shared, production, or management. Tagged-resource discovery covered 17 enabled regions per shared/staging/production account and found only Mumbai resources and the expected global services. These are observations from the teardown date, not ongoing monitoring.
+
+Private state snapshots are stored on the teardown machine in `local-teardown-state-20261023/`, outside Git tracking through the existing state-file ignore rules. `latest-shared/` contains four snapshots and `latest-staging/` contains 16; `state-shared/` and `state-staging/` contain earlier snapshots. They are infrastructure state snapshots, not database or application-data backups. State can contain secrets; do not commit or publish these files.
+
+The snapshots do not configure a working local backend automatically, and bootstrap snapshots still record resources subsequently deleted through AWS APIs. Any future infrastructure work must reconcile the retained resources and state before planning or applying; an empty state could attempt to recreate existing resources.
+
+## Historical architecture and deployment reference
+
+The remaining sections describe the pre-teardown design and workflows.
+
+Original intent:
 
 - Build both `staging` and `production` infrastructure code from day one.
 - Apply `staging` first.
@@ -25,7 +65,7 @@ Current intent:
 
 ## Toolchain
 
-The local machine currently has:
+The original toolchain baseline was:
 
 - OpenTofu `1.12.1`
 - Terragrunt `1.0.7`
@@ -55,7 +95,7 @@ Environment stack order:
 shared/registry -> shared/artifacts -> network -> certificates -> postgres -> cache -> storage -> messaging -> app-config -> ingress -> backend-service -> frontend-cac -> frontend-platform -> frontend-docs -> observability
 ```
 
-Each stack gets a separate state object:
+The historical backend layout used a separate state object per stack. The shared and staging buckets below were deleted; production was scaffolded but not deployed:
 
 ```text
 s3://us-tfstate-shared-ap-south-1-reg-01/shared/registry/tofu.tfstate

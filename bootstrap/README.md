@@ -1,5 +1,7 @@
 # Bootstrap
 
+> **Historical instructions:** UnitSync was retired on 23 October 2026. The shared and staging state buckets were deleted; the shared KMS key is scheduled for deletion on 30 October. The completion checklist below records the original bootstrap, not current resources. Read the [teardown record](../README.md#project-retired--teardown-on-23-october-2026) before using these commands. Do not re-bootstrap without a new explicit request.
+
 This stack is applied once per infrastructure account from local state. It creates the OpenTofu remote state bucket, encryption, and access controls.
 
 ## What's completed
