@@ -373,11 +373,11 @@
     </header>
 
     <div class="notice">
-      Do not paste passwords, MFA recovery codes, AWS account IDs you consider sensitive, API keys, or access keys into this file. Store secrets in a password manager.
+      The prefilled account identities and SSO URL are fictional. Do not paste passwords, MFA recovery codes, AWS account IDs you consider sensitive, API keys, or access keys into this file. Store secrets in a password manager.
     </div>
 
     <div class="notice">
-      Email convention: use <code>sandjaie.ravi@unitsync.one</code> as the only functional inbox. The member-account root emails use plus addressing so AWS sees unique account emails, but mail still lands in the same inbox. For alternate contacts, use <code>sandjaie.ravi@unitsync.one</code> for billing, security, and operations until dedicated aliases are intentionally created.
+      Email convention: use <code>cloud-owner@example.com</code> as the only functional inbox. The member-account root emails use plus addressing so AWS sees unique account emails, but mail still lands in the same inbox. For alternate contacts, use <code>cloud-owner@example.com</code> for billing, security, and operations until dedicated aliases are intentionally created.
     </div>
 
     <div class="grid">
@@ -398,25 +398,25 @@
                 <tr>
                   <td>Management</td>
                   <td><code>UnitSync Management</code></td>
-                  <td><code>sandjaie.ravi@unitsync.one</code></td>
+                  <td><code>cloud-owner@example.com</code></td>
                   <td>AWS Organizations, Identity Center, billing, account governance.</td>
                 </tr>
                 <tr>
                   <td>Shared</td>
                   <td><code>UnitSync Shared</code></td>
-                  <td><code>sandjaie.ravi+shared@unitsync.one</code></td>
+                  <td><code>cloud-owner+shared@example.com</code></td>
                   <td>Shared services such as Route 53 hosted zone and ECR registry.</td>
                 </tr>
                 <tr>
                   <td>Staging</td>
                   <td><code>UnitSync Staging</code></td>
-                  <td><code>sandjaie.ravi+stg@unitsync.one</code></td>
+                  <td><code>cloud-owner+stg@example.com</code></td>
                   <td>First workload environment and validation target.</td>
                 </tr>
                 <tr>
                   <td>Production</td>
                   <td><code>UnitSync Production</code></td>
-                  <td><code>sandjaie.ravi+prod@unitsync.one</code></td>
+                  <td><code>cloud-owner+prod@example.com</code></td>
                   <td>Production workload account. Keep apply-deferred until explicitly approved.</td>
                 </tr>
               </tbody>
@@ -431,21 +431,21 @@
               <li class="item">
                 <input type="checkbox" id="email-shared" data-track>
                 <div>
-                  <label for="email-shared">Test <code>sandjaie.ravi+shared@unitsync.one</code></label>
+                  <label for="email-shared">Test <code>cloud-owner+shared@example.com</code></label>
                   <div class="details">Send a message from an external email account and confirm it lands in the main inbox.</div>
                 </div>
               </li>
               <li class="item">
                 <input type="checkbox" id="email-stg" data-track>
                 <div>
-                  <label for="email-stg">Test <code>sandjaie.ravi+stg@unitsync.one</code></label>
+                  <label for="email-stg">Test <code>cloud-owner+stg@example.com</code></label>
                   <div class="details">Use this as the staging account root email only after delivery is confirmed.</div>
                 </div>
               </li>
               <li class="item">
                 <input type="checkbox" id="email-prod" data-track>
                 <div>
-                  <label for="email-prod">Test <code>sandjaie.ravi+prod@unitsync.one</code></label>
+                  <label for="email-prod">Test <code>cloud-owner+prod@example.com</code></label>
                   <div class="details">Use this as the production account root email only after delivery is confirmed.</div>
                   <div class="links">
                     <a class="pill" href="https://docs.aws.amazon.com/prescriptive-guidance/latest/aws-startup-security-baseline/acct-01.html" target="_blank" rel="noreferrer">AWS account contacts guidance</a>
@@ -464,7 +464,7 @@
                 <input type="checkbox" id="mgmt-root-signin" data-track>
                 <div>
                   <label for="mgmt-root-signin">Sign in to the management account root user</label>
-                  <div class="details">Use <code>sandjaie.ravi@unitsync.one</code> only for this break-glass identity.</div>
+                  <div class="details">Use <code>cloud-owner@example.com</code> only for this break-glass identity.</div>
                   <div class="links">
                     <a class="pill" href="https://signin.aws.amazon.com/root" target="_blank" rel="noreferrer">Root sign-in</a>
                     <a class="pill" href="https://console.aws.amazon.com/iam/home#/security_credentials" target="_blank" rel="noreferrer">Security credentials</a>
@@ -514,7 +514,7 @@
                 <input type="checkbox" id="account-shared" data-track>
                 <div>
                   <label for="account-shared">Create <code>UnitSync Shared</code></label>
-                  <div class="details">Root email: <code>sandjaie.ravi+shared@unitsync.one</code>.</div>
+                  <div class="details">Root email: <code>cloud-owner+shared@example.com</code>.</div>
                   <div class="links">
                     <a class="pill" href="https://console.aws.amazon.com/organizations/v2/home/accounts/add/create" target="_blank" rel="noreferrer">Create AWS account</a>
                   </div>
@@ -524,7 +524,7 @@
                 <input type="checkbox" id="account-stg" data-track>
                 <div>
                   <label for="account-stg">Create <code>UnitSync Staging</code></label>
-                  <div class="details">Root email: <code>sandjaie.ravi+stg@unitsync.one</code>.</div>
+                  <div class="details">Root email: <code>cloud-owner+stg@example.com</code>.</div>
                   <div class="links">
                     <a class="pill" href="https://console.aws.amazon.com/organizations/v2/home/accounts/add/create" target="_blank" rel="noreferrer">Create AWS account</a>
                   </div>
@@ -534,7 +534,7 @@
                 <input type="checkbox" id="account-prod" data-track>
                 <div>
                   <label for="account-prod">Create <code>UnitSync Production</code></label>
-                  <div class="details">Root email: <code>sandjaie.ravi+prod@unitsync.one</code>. Keep production infrastructure apply-deferred.</div>
+                  <div class="details">Root email: <code>cloud-owner+prod@example.com</code>. Keep production infrastructure apply-deferred.</div>
                   <div class="links">
                     <a class="pill" href="https://console.aws.amazon.com/organizations/v2/home/accounts/add/create" target="_blank" rel="noreferrer">Create AWS account</a>
                   </div>
@@ -563,7 +563,7 @@
                 <input type="checkbox" id="sso-user" data-track checked>
                 <div>
                   <label for="sso-user">Create the daily admin user</label>
-                  <div class="details">Identity Center user: <code>sandjaie.ravi</code>; email: <code>sandjaie.ravi@unitsync.one</code>.</div>
+                  <div class="details">Identity Center user: <code>example.operator</code>; email: <code>cloud-owner@example.com</code>.</div>
                 </div>
               </li>
               <li class="item">
@@ -631,7 +631,7 @@
                 <input type="checkbox" id="contacts" data-track>
                 <div>
                   <label for="contacts">Set billing, security, and operations alternate contacts</label>
-                  <div class="details">Temporary option: use <code>sandjaie.ravi@unitsync.one</code> for all three. Better later: create <code>aws-billing@</code>, <code>aws-security@</code>, and <code>aws-ops@</code> aliases.</div>
+                  <div class="details">Temporary option: use <code>cloud-owner@example.com</code> for all three. Better later: create <code>aws-billing@</code>, <code>aws-security@</code>, and <code>aws-ops@</code> aliases.</div>
                   <div class="links">
                     <a class="pill" href="https://console.aws.amazon.com/billing/home#/account" target="_blank" rel="noreferrer">Account contacts</a>
                     <a class="pill" href="https://docs.aws.amazon.com/accounts/latest/reference/manage-acct-update-contact-alternate.html" target="_blank" rel="noreferrer">Alternate contacts docs</a>
@@ -666,23 +666,23 @@
             <div class="notes-grid">
               <div class="field">
                 <label for="mgmt-id">Management account ID</label>
-                <input type="text" id="mgmt-id" data-save value="793477409586" placeholder="Do not enter if you treat account IDs as sensitive">
+                <input type="text" id="mgmt-id" data-save value="111111111111" placeholder="Do not enter if you treat account IDs as sensitive">
               </div>
               <div class="field">
                 <label for="shared-id">Shared account ID</label>
-                <input type="text" id="shared-id" data-save value="494506752611" placeholder="Optional">
+                <input type="text" id="shared-id" data-save value="222222222222" placeholder="Optional">
               </div>
               <div class="field">
                 <label for="stg-id">Staging account ID</label>
-                <input type="text" id="stg-id" data-save value="928747699841" placeholder="Optional">
+                <input type="text" id="stg-id" data-save value="333333333333" placeholder="Optional">
               </div>
               <div class="field">
                 <label for="prod-id">Production account ID</label>
-                <input type="text" id="prod-id" data-save value="982503294631" placeholder="Optional">
+                <input type="text" id="prod-id" data-save value="444444444444" placeholder="Optional">
               </div>
               <div class="field">
                 <label for="sso-url">AWS access portal URL</label>
-                <input type="text" id="sso-url" data-save value="https://d-9f675509dc.awsapps.com/start/#/" placeholder="https://example.awsapps.com/start">
+                <input type="text" id="sso-url" data-save value="https://sso.example.com/start/#/" placeholder="https://example.awsapps.com/start">
               </div>
               <div class="field">
                 <label for="region">Primary region</label>
@@ -746,7 +746,7 @@
                 <div>
                   <label for="local-git-current">Pull the latest infra repo changes</label>
                   <div class="details">Do this before every apply session so local plans include the latest pushed decisions.</div>
-                  <pre>cd /Users/sandjaieravi/infra/unitsync-aws-infra
+                  <pre>cd ~/infra/unitsync-aws-infra
 git pull --ff-only origin main
 git status --short --branch</pre>
                 </div>
@@ -774,7 +774,7 @@ git status --short --branch</pre>
 aws sts get-caller-identity --profile unitsync-shared-admin
 
 # Expected account:
-# 494506752611</pre>
+# 222222222222</pre>
                 </div>
               </li>
               <li class="item">
@@ -786,7 +786,7 @@ aws sts get-caller-identity --profile unitsync-shared-admin
 aws sts get-caller-identity --profile unitsync-staging-admin
 
 # Expected account:
-# 928747699841</pre>
+# 333333333333</pre>
                 </div>
               </li>
             </ul>
@@ -805,16 +805,16 @@ aws sts get-caller-identity --profile unitsync-staging-admin
                 <div>
                   <label for="shared-bootstrap-plan">Plan shared bootstrap</label>
                   <div class="details">Review the account ID and resource names carefully. Shared uses a customer-managed KMS key for state by default.</div>
-                  <pre>cd /Users/sandjaieravi/infra/unitsync-aws-infra/bootstrap
+                  <pre>cd ~/infra/unitsync-aws-infra/bootstrap
 AWS_PROFILE=unitsync-shared-admin tofu init
-AWS_PROFILE=unitsync-shared-admin tofu plan -var-file=shared.tfvars.example</pre>
+AWS_PROFILE=unitsync-shared-admin tofu plan -var-file=shared.tfvars</pre>
                 </div>
               </li>
               <li class="item">
                 <input type="checkbox" id="shared-bootstrap-plan-reviewed" data-track>
                 <div>
                   <label for="shared-bootstrap-plan-reviewed">Confirm shared bootstrap plan names</label>
-                  <div class="details">Stop if the plan targets any account other than <code>494506752611</code>.</div>
+                  <div class="details">Stop if the plan targets any account other than <code>222222222222</code>.</div>
                   <pre># Expected names in the plan:
 us-tfstate-shared-ap-south-1-reg-01
 alias/us-shared-ap-south-1-kms-key-tfstate-reg-01</pre>
@@ -825,14 +825,14 @@ alias/us-shared-ap-south-1-kms-key-tfstate-reg-01</pre>
                 <div>
                   <label for="shared-bootstrap-apply">Apply shared bootstrap</label>
                   <div class="details">This creates foundational shared-account resources only. It does not create application workloads.</div>
-                  <pre>AWS_PROFILE=unitsync-shared-admin tofu apply -var-file=shared.tfvars.example</pre>
+                  <pre>AWS_PROFILE=unitsync-shared-admin tofu apply -var-file=shared.tfvars</pre>
                 </div>
               </li>
               <li class="item">
                 <input type="checkbox" id="shared-bootstrap-outputs" data-track>
                 <div>
                   <label for="shared-bootstrap-outputs">Record and verify shared bootstrap outputs</label>
-                  <div class="details">The output account ID must be <code>494506752611</code>. Keep the KMS ARN as a non-secret implementation note if useful.</div>
+                  <div class="details">The output account ID must be <code>222222222222</code>. Keep the KMS ARN as a non-secret implementation note if useful.</div>
                   <pre># Expected output keys:
 account_id
 state_bucket_name
@@ -871,12 +871,12 @@ AWS_PROFILE=unitsync-shared-admin aws route53 list-hosted-zones-by-name --dns-na
                 <div>
                   <label for="shared-ecr-allowlist">Confirm ECR pull account IDs are wired</label>
                   <div class="details">The shared ECR repository policy should allow staging and production to pull backend images.</div>
-                  <pre>cd /Users/sandjaieravi/infra/unitsync-aws-infra
+                  <pre>cd ~/infra/unitsync-aws-infra
 rg -n "ecr_pull_account_ids" envs/shared/env.hcl
 
 # Expected account IDs:
-# 928747699841  staging
-# 982503294631  production</pre>
+# 333333333333  staging
+# 444444444444  production</pre>
                 </div>
               </li>
               <li class="item">
@@ -884,7 +884,7 @@ rg -n "ecr_pull_account_ids" envs/shared/env.hcl
                 <div>
                   <label for="shared-registry-plan">Plan shared ECR registry</label>
                   <div class="details">This stack creates the shared backend image repository and its lifecycle/cross-account pull contract once the module implementation is ready.</div>
-                  <pre>cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/shared/registry
+                  <pre>cd ~/infra/unitsync-aws-infra/envs/shared/registry
 AWS_PROFILE=unitsync-shared-admin terragrunt init
 AWS_PROFILE=unitsync-shared-admin terragrunt plan</pre>
                 </div>
@@ -913,7 +913,7 @@ AWS_PROFILE=unitsync-shared-admin terragrunt plan</pre>
                 <div>
                   <label for="staging-bootstrap-plan">Plan staging bootstrap</label>
                   <div class="details">Review the account ID and confirm <code>enable_state_kms = false</code> is coming from <code>staging.tfvars.example</code>.</div>
-                  <pre>cd /Users/sandjaieravi/infra/unitsync-aws-infra/bootstrap
+                  <pre>cd ~/infra/unitsync-aws-infra/bootstrap
 AWS_PROFILE=unitsync-staging-admin tofu init
 AWS_PROFILE=unitsync-staging-admin tofu plan -var-file=staging.tfvars.example</pre>
                 </div>
@@ -922,7 +922,7 @@ AWS_PROFILE=unitsync-staging-admin tofu plan -var-file=staging.tfvars.example</p
                 <input type="checkbox" id="staging-bootstrap-plan-reviewed" data-track>
                 <div>
                   <label for="staging-bootstrap-plan-reviewed">Confirm staging bootstrap plan names</label>
-                  <div class="details">Stop if the plan targets any account other than <code>928747699841</code>. Staging should not create a state KMS key.</div>
+                  <div class="details">Stop if the plan targets any account other than <code>333333333333</code>. Staging should not create a state KMS key.</div>
                   <pre># Expected names in the plan:
 us-tfstate-stg-ap-south-1-reg-01
 
@@ -943,7 +943,7 @@ No us-stg-ap-south-1-kms-key-tfstate-reg-01</pre>
                 <input type="checkbox" id="staging-bootstrap-outputs" data-track>
                 <div>
                   <label for="staging-bootstrap-outputs">Record and verify staging bootstrap outputs</label>
-                  <div class="details">The output account ID must be <code>928747699841</code>. The KMS output should be empty/null for staging.</div>
+                  <div class="details">The output account ID must be <code>333333333333</code>. The KMS output should be empty/null for staging.</div>
                   <pre># Expected output keys:
 account_id
 state_bucket_name
@@ -966,7 +966,7 @@ state_kms_key_arn = null</pre>
                 <div>
                   <label for="staging-network-apply">Create staging network</label>
                   <div class="details">Creates VPC, public/private subnets, route tables, internet gateway, and security groups. Staging uses public Fargate subnets and no NAT Gateway.</div>
-                  <pre>cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/network
+                  <pre>cd ~/infra/unitsync-aws-infra/envs/staging/network
 AWS_PROFILE=unitsync-staging-admin terragrunt init
 AWS_PROFILE=unitsync-staging-admin terragrunt plan
 AWS_PROFILE=unitsync-staging-admin terragrunt apply</pre>
@@ -977,7 +977,7 @@ AWS_PROFILE=unitsync-staging-admin terragrunt apply</pre>
                 <div>
                   <label for="staging-certificates-apply">Create staging ACM certificates</label>
                   <div class="details">Creates the API certificate in <code>ap-south-1</code> and CloudFront certificates in <code>us-east-1</code>. DNS validation records must be added in the shared Route 53 hosted zone.</div>
-                  <pre>cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/certificates
+                  <pre>cd ~/infra/unitsync-aws-infra/envs/staging/certificates
 AWS_PROFILE=unitsync-staging-admin terragrunt init
 AWS_PROFILE=unitsync-staging-admin terragrunt plan
 AWS_PROFILE=unitsync-staging-admin terragrunt apply</pre>
@@ -1000,7 +1000,7 @@ AWS_PROFILE=unitsync-shared-admin
                 <div>
                   <label for="staging-postgres-apply">Create staging PostgreSQL</label>
                   <div class="details">Creates the RDS PostgreSQL instance and subnet/parameter contracts after network outputs exist. Keep Multi-AZ off for day-one staging unless explicitly changed.</div>
-                  <pre>cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/postgres
+                  <pre>cd ~/infra/unitsync-aws-infra/envs/staging/postgres
 AWS_PROFILE=unitsync-staging-admin terragrunt init
 AWS_PROFILE=unitsync-staging-admin terragrunt plan
 AWS_PROFILE=unitsync-staging-admin terragrunt apply</pre>
@@ -1011,7 +1011,7 @@ AWS_PROFILE=unitsync-staging-admin terragrunt apply</pre>
                 <div>
                   <label for="staging-cache-apply">Create staging cache</label>
                   <div class="details">Creates ElastiCache Valkey/Redis in private data subnets. Use the smallest compatible node class for day-one staging.</div>
-                  <pre>cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/cache
+                  <pre>cd ~/infra/unitsync-aws-infra/envs/staging/cache
 AWS_PROFILE=unitsync-staging-admin terragrunt init
 AWS_PROFILE=unitsync-staging-admin terragrunt plan
 AWS_PROFILE=unitsync-staging-admin terragrunt apply</pre>
@@ -1022,7 +1022,7 @@ AWS_PROFILE=unitsync-staging-admin terragrunt apply</pre>
                 <div>
                   <label for="staging-storage-apply">Create staging storage buckets</label>
                   <div class="details">Creates media, uploads, and reports buckets plus lifecycle/encryption contracts used by the backend.</div>
-                  <pre>cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/storage
+                  <pre>cd ~/infra/unitsync-aws-infra/envs/staging/storage
 AWS_PROFILE=unitsync-staging-admin terragrunt init
 AWS_PROFILE=unitsync-staging-admin terragrunt plan
 AWS_PROFILE=unitsync-staging-admin terragrunt apply</pre>
@@ -1033,7 +1033,7 @@ AWS_PROFILE=unitsync-staging-admin terragrunt apply</pre>
                 <div>
                   <label for="staging-messaging-apply">Create staging messaging</label>
                   <div class="details">Creates the WhatsApp outbound SQS queue and DLQ used by the backend.</div>
-                  <pre>cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/messaging
+                  <pre>cd ~/infra/unitsync-aws-infra/envs/staging/messaging
 AWS_PROFILE=unitsync-staging-admin terragrunt init
 AWS_PROFILE=unitsync-staging-admin terragrunt plan
 AWS_PROFILE=unitsync-staging-admin terragrunt apply</pre>
@@ -1044,7 +1044,7 @@ AWS_PROFILE=unitsync-staging-admin terragrunt apply</pre>
                 <div>
                   <label for="staging-app-config-apply">Create staging app-config contract</label>
                   <div class="details">Creates or defines the Secrets Manager runtime secret and SSM non-secret config parameter names. Real secret values are set outside IaC.</div>
-                  <pre>cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/app-config
+                  <pre>cd ~/infra/unitsync-aws-infra/envs/staging/app-config
 AWS_PROFILE=unitsync-staging-admin terragrunt init
 AWS_PROFILE=unitsync-staging-admin terragrunt plan
 AWS_PROFILE=unitsync-staging-admin terragrunt apply</pre>
@@ -1061,7 +1061,7 @@ AWS_PROFILE=unitsync-staging-admin terragrunt apply</pre>
               Target account: mostly <code>unitsync-staging</code>. The backend service also depends on the shared ECR repository and an application image tag. Do not apply backend-service until required Secrets Manager/SSM values are set and an image exists in shared ECR.
             </div>
             <div class="callout">
-              Application DNS is published automatically by Terragrunt/OpenTofu on apply — not as a separate manual Route 53 step. Each stack writes an A alias into the shared-account hosted zone <code>unitsync.one</code> (<code>Z05283552HR935E24242D</code>) using the <code>unitsync-shared-admin</code> profile (via the wrapper's <code>aws.shared_dns</code> provider). Log in to both SSO profiles before applying <code>ingress</code> or any frontend stack:
+              Application DNS is published automatically by Terragrunt/OpenTofu on apply — not as a separate manual Route 53 step. Each stack writes an A alias into the shared-account hosted zone <code>unitsync.one</code> (<code>ZEXAMPLE0000000000000</code>) using the <code>unitsync-shared-admin</code> profile (via the wrapper's <code>aws.shared_dns</code> provider). Log in to both SSO profiles before applying <code>ingress</code> or any frontend stack:
               <pre>aws sso login --profile unitsync-shared-admin
 aws sso login --profile unitsync-staging-admin</pre>
               Re-applying a frontend stack replaces any leftover cutover bridge records (for example the old DigitalOcean droplet IP on <code>*.stg.unitsync.one</code>).
@@ -1134,7 +1134,7 @@ aws ecr describe-repositories --profile unitsync-shared-admin --region ap-south-
                   <pre>aws sso login --profile unitsync-shared-admin
 aws sso login --profile unitsync-staging-admin
 
-cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/ingress
+cd ~/infra/unitsync-aws-infra/envs/staging/ingress
 AWS_PROFILE=unitsync-staging-admin terragrunt init
 AWS_PROFILE=unitsync-staging-admin terragrunt plan
 AWS_PROFILE=unitsync-staging-admin terragrunt apply
@@ -1148,7 +1148,7 @@ AWS_PROFILE=unitsync-staging-admin terragrunt output dns_target</pre>
                 <div>
                   <label for="staging-backend-apply">Create staging backend ECS service</label>
                   <div class="details">Creates the ECS cluster/service/task IAM and runs one backend task in public app subnets with inbound traffic only from the ALB security group.</div>
-                  <pre>cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/backend-service
+                  <pre>cd ~/infra/unitsync-aws-infra/envs/staging/backend-service
 AWS_PROFILE=unitsync-staging-admin terragrunt init
 AWS_PROFILE=unitsync-staging-admin terragrunt plan
 AWS_PROFILE=unitsync-staging-admin terragrunt apply</pre>
@@ -1162,7 +1162,7 @@ AWS_PROFILE=unitsync-staging-admin terragrunt apply</pre>
                   <pre>aws sso login --profile unitsync-shared-admin
 aws sso login --profile unitsync-staging-admin
 
-cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/frontend-cac
+cd ~/infra/unitsync-aws-infra/envs/staging/frontend-cac
 AWS_PROFILE=unitsync-staging-admin terragrunt init
 AWS_PROFILE=unitsync-staging-admin terragrunt plan
 AWS_PROFILE=unitsync-staging-admin terragrunt apply
@@ -1179,7 +1179,7 @@ AWS_PROFILE=unitsync-staging-admin terragrunt output dns_target</pre>
                   <pre>aws sso login --profile unitsync-shared-admin
 aws sso login --profile unitsync-staging-admin
 
-cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/frontend-platform
+cd ~/infra/unitsync-aws-infra/envs/staging/frontend-platform
 AWS_PROFILE=unitsync-staging-admin terragrunt init
 AWS_PROFILE=unitsync-staging-admin terragrunt plan
 AWS_PROFILE=unitsync-staging-admin terragrunt apply
@@ -1196,7 +1196,7 @@ AWS_PROFILE=unitsync-staging-admin terragrunt output dns_target</pre>
                   <pre>aws sso login --profile unitsync-shared-admin
 aws sso login --profile unitsync-staging-admin
 
-cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/frontend-docs
+cd ~/infra/unitsync-aws-infra/envs/staging/frontend-docs
 AWS_PROFILE=unitsync-staging-admin terragrunt init
 AWS_PROFILE=unitsync-staging-admin terragrunt plan
 AWS_PROFILE=unitsync-staging-admin terragrunt apply
@@ -1227,7 +1227,7 @@ done
                 <div>
                   <label for="staging-observability-apply">Create staging observability</label>
                   <div class="details">Creates CloudWatch logs/alarms, SNS alert topic, EventBridge schedule, and alert Lambda placeholders once backend and ingress outputs exist.</div>
-                  <pre>cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/observability
+                  <pre>cd ~/infra/unitsync-aws-infra/envs/staging/observability
 AWS_PROFILE=unitsync-staging-admin terragrunt init
 AWS_PROFILE=unitsync-staging-admin terragrunt plan
 AWS_PROFILE=unitsync-staging-admin terragrunt apply</pre>
@@ -1292,8 +1292,8 @@ https://&lt;tenant&gt;.stg.unitsync.one</pre>
                 <input type="checkbox" id="cicd-staging-oidc-plan-apply" data-track>
                 <div>
                   <label for="cicd-staging-oidc-plan-apply">Plan and apply staging GitHub OIDC role</label>
-                  <div class="details">Creates IAM OIDC provider + staging CI/CD role in account <code>928747699841</code>. Trust is restricted to <code>repo:sandjaie/unitsync-aws-infra:environment:staging</code>.</div>
-                  <pre>cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/github-oidc
+                  <div class="details">Creates IAM OIDC provider + staging CI/CD role in account <code>333333333333</code>. Trust is restricted to <code>repo:sandjaie/unitsync-aws-infra:environment:staging</code>.</div>
+                  <pre>cd ~/infra/unitsync-aws-infra/envs/staging/github-oidc
 AWS_PROFILE=unitsync-staging-admin terragrunt init
 AWS_PROFILE=unitsync-staging-admin terragrunt plan
 AWS_PROFILE=unitsync-staging-admin terragrunt apply</pre>
@@ -1304,7 +1304,7 @@ AWS_PROFILE=unitsync-staging-admin terragrunt apply</pre>
                 <div>
                   <label for="cicd-staging-role-arn-captured">Capture staging role ARN for GitHub environment variable</label>
                   <div class="details">Store the non-secret staging role ARN in GitHub Environment variable <code>AWS_ROLE_ARN</code> for <code>staging</code>.</div>
-                  <pre>cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/github-oidc
+                  <pre>cd ~/infra/unitsync-aws-infra/envs/staging/github-oidc
 AWS_PROFILE=unitsync-staging-admin terragrunt output -raw role_arn</pre>
                 </div>
               </li>
@@ -1327,7 +1327,7 @@ AWS_PROFILE=unitsync-staging-admin terragrunt output -raw role_arn</pre>
                 <div>
                   <label for="cicd-workflow-permissions-verified">Run staging OIDC smoke workflow</label>
                   <div class="details">Workflow: <code>.github/workflows/staging-aws-oidc-smoke.yml</code>. Uses <code>environment: staging</code>, <code>permissions.id-token: write</code>, and <code>vars.AWS_ROLE_ARN</code>. Run manually from GitHub Actions after merge.</div>
-                  <pre>cd /Users/sandjaieravi/infra/unitsync-aws-infra
+                  <pre>cd ~/infra/unitsync-aws-infra
 rg -n "id-token:\\s*write|environment:\\s*staging|configure-aws-credentials" .github/workflows
 
 # GitHub UI:
@@ -1339,7 +1339,7 @@ rg -n "id-token:\\s*write|environment:\\s*staging|configure-aws-credentials" .gi
                 <div>
                   <label for="cicd-staging-app-oidc-apply">Apply staging app-deploy OIDC role (<code>UnitSync</code> repo)</label>
                   <div class="details">Least-privilege role for <code>sandjaie/UnitSync:environment:staging</code>. Backend deploy (ECR/ECS) applies with <code>enable_frontend_deploy = false</code>; set true and re-apply after frontend stacks exist. Re-apply <code>shared/registry</code> first if ECR push policy is stale.</div>
-                  <pre>cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/shared/registry
+                  <pre>cd ~/infra/unitsync-aws-infra/envs/shared/registry
 AWS_PROFILE=unitsync-shared-admin terragrunt apply
 
 cd ../../staging/github-oidc-app-deploy
@@ -1353,7 +1353,7 @@ AWS_PROFILE=unitsync-staging-admin terragrunt apply</pre>
                 <div>
                   <label for="cicd-unitsync-github-environment">Configure <code>staging</code> environment in <code>sandjaie/UnitSync</code></label>
                   <div class="details">Separate from the infra repo environment. Set <code>AWS_ROLE_ARN</code> from the app-deploy role output.</div>
-                  <pre>cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/github-oidc-app-deploy
+                  <pre>cd ~/infra/unitsync-aws-infra/envs/staging/github-oidc-app-deploy
 AWS_PROFILE=unitsync-staging-admin terragrunt output -raw role_arn
 
 # GitHub UI (UnitSync repo):
@@ -1373,8 +1373,8 @@ AWS_PROFILE=unitsync-staging-admin terragrunt output -raw role_arn
                 <input type="checkbox" id="cicd-production-oidc-plan" data-track>
                 <div>
                   <label for="cicd-production-oidc-plan">[Deferred] Plan production GitHub OIDC role</label>
-                  <div class="details">Review the plan for IAM OIDC provider + production CI/CD role in account <code>982503294631</code>. Do not apply while staging is the active focus.</div>
-                  <pre>cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/production/github-oidc
+                  <div class="details">Review the plan for IAM OIDC provider + production CI/CD role in account <code>444444444444</code>. Do not apply while staging is the active focus.</div>
+                  <pre>cd ~/infra/unitsync-aws-infra/envs/production/github-oidc
 AWS_PROFILE=unitsync-production-admin terragrunt init
 AWS_PROFILE=unitsync-production-admin terragrunt plan</pre>
                 </div>
@@ -1391,7 +1391,7 @@ AWS_PROFILE=unitsync-production-admin terragrunt plan</pre>
                 <div>
                   <label for="cicd-production-oidc-apply">[Deferred] Apply production GitHub OIDC role</label>
                   <div class="details">Run only after explicit approval. Creates an IAM OIDC provider and CI/CD role with <code>AdministratorAccess</code> in the production account.</div>
-                  <pre>cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/production/github-oidc
+                  <pre>cd ~/infra/unitsync-aws-infra/envs/production/github-oidc
 AWS_PROFILE=unitsync-production-admin terragrunt apply</pre>
                 </div>
               </li>
@@ -1453,11 +1453,11 @@ AWS_PROFILE=unitsync-production-admin terragrunt apply</pre>
       const progressBar = document.getElementById("progressBar");
       const resetButton = document.getElementById("resetButton");
       const savedDefaults = {
-        "mgmt-id": "793477409586",
-        "shared-id": "494506752611",
-        "stg-id": "928747699841",
-        "prod-id": "982503294631",
-        "sso-url": "https://d-9f675509dc.awsapps.com/start/#/",
+        "mgmt-id": "111111111111",
+        "shared-id": "222222222222",
+        "stg-id": "333333333333",
+        "prod-id": "444444444444",
+        "sso-url": "https://sso.example.com/start/#/",
         "region": "ap-south-1",
         "profile-management": "unitsync-management-admin",
         "profile-shared": "unitsync-shared-admin",

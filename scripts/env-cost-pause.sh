@@ -160,7 +160,7 @@ resolve_env() {
   case "${env}" in
     staging | stg)
       ENV_NAME="staging"
-      ACCOUNT_ID="928747699841"
+      ACCOUNT_ID="${UNITSYNC_STAGING_ACCOUNT_ID:?Set UNITSYNC_STAGING_ACCOUNT_ID before selecting this environment}"
       DEFAULT_PROFILE="${STAGING_PROFILE:-unitsync-staging-admin}"
       NAME_PREFIX="us-stg-ap-south-1"
       ECS_CLUSTER="${NAME_PREFIX}-ecs-cluster-main-reg-01"
@@ -171,21 +171,21 @@ resolve_env() {
       ;;
     production | prod)
       ENV_NAME="production"
-      ACCOUNT_ID="982503294631"
+      ACCOUNT_ID="${UNITSYNC_PRODUCTION_ACCOUNT_ID:?Set UNITSYNC_PRODUCTION_ACCOUNT_ID before selecting this environment}"
       DEFAULT_PROFILE="unitsync-production-admin"
       PAUSE_SUPPORTED=0
       REFUSE_REASON="production pause is refused in v1 (safety)"
       ;;
     shared)
       ENV_NAME="shared"
-      ACCOUNT_ID="494506752611"
+      ACCOUNT_ID="${UNITSYNC_SHARED_ACCOUNT_ID:?Set UNITSYNC_SHARED_ACCOUNT_ID before selecting this environment}"
       DEFAULT_PROFILE="unitsync-shared-admin"
       PAUSE_SUPPORTED=0
       REFUSE_REASON="shared has no ECS/RDS workload to pause"
       ;;
     management | mgmt)
       ENV_NAME="management"
-      ACCOUNT_ID="793477409586"
+      ACCOUNT_ID="${UNITSYNC_MANAGEMENT_ACCOUNT_ID:?Set UNITSYNC_MANAGEMENT_ACCOUNT_ID before selecting this environment}"
       DEFAULT_PROFILE="unitsync-management-admin"
       PAUSE_SUPPORTED=0
       REFUSE_REASON="management has no application runtime to pause"

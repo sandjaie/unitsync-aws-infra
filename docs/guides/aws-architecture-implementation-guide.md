@@ -64,7 +64,7 @@ Required tools:
 Commands:
 
 ```bash
-cd /Users/sandjaieravi/infra/unitsync-aws-infra
+cd ~/infra/unitsync-aws-infra
 tofu version
 terragrunt --version
 aws --version
@@ -93,10 +93,10 @@ Create or confirm these AWS accounts under AWS Organizations. The UnitSync AWS O
 
 | Account name          | Account ID     | Root email                          |
 | --------------------- | -------------- | ----------------------------------- |
-| `unitsync-management` | `793477409586` | `sandjaie.ravi@unitsync.one`        |
-| `unitsync-shared`     | `494506752611` | `sandjaie.ravi+shared@unitsync.one` |
-| `unitsync-staging`    | `928747699841` | `sandjaie.ravi+stg@unitsync.one`    |
-| `unitsync-production` | `982503294631` | `sandjaie.ravi+prod@unitsync.one`   |
+| `unitsync-management` | `111111111111` | `cloud-owner@example.com`        |
+| `unitsync-shared`     | `222222222222` | `cloud-owner+shared@example.com` |
+| `unitsync-staging`    | `333333333333` | `cloud-owner+stg@example.com`    |
+| `unitsync-production` | `444444444444` | `cloud-owner+prod@example.com`   |
 
 Responsibilities:
 
@@ -111,17 +111,17 @@ Root user emails (one unique address per account; see `docs/design/aws-account-f
 
 | Account    | Root email                          |
 | ---------- | ----------------------------------- |
-| Management | `sandjaie.ravi@unitsync.one`        |
-| Shared     | `sandjaie.ravi+shared@unitsync.one` |
-| Staging    | `sandjaie.ravi+stg@unitsync.one`    |
-| Production | `sandjaie.ravi+prod@unitsync.one`   |
+| Management | `cloud-owner@example.com`        |
+| Shared     | `cloud-owner+shared@example.com` |
+| Staging    | `cloud-owner+stg@example.com`    |
+| Production | `cloud-owner+prod@example.com`   |
 
 Manual setup checklist:
 
 1. Enable MFA on root users.
 2. Remove or avoid root access keys.
 3. Enable IAM Identity Center. **Completed.**
-4. Create IAM Identity Center user `sandjaie.ravi` with email `sandjaie.ravi@unitsync.one`. **Completed.**
+4. Create IAM Identity Center user `example.operator` with email `cloud-owner@example.com`. **Completed.**
 5. Create admin/read-only groups.
 6. Assign admin access to management, shared, and staging.
 7. Assign production admin access only when production setup is intentionally started.
@@ -140,7 +140,7 @@ unitsync-production-readonly
 unitsync-production-admin
 ```
 
-Configure SSO with the AWS access portal URL `https://d-9f675509dc.awsapps.com/start/#/`:
+Configure SSO with the AWS access portal URL `https://sso.example.com/start/#/`:
 
 ```bash
 aws configure sso
@@ -206,7 +206,7 @@ This phase uses local OpenTofu state because the remote backend does not exist y
 Bootstrap staging:
 
 ```bash
-cd /Users/sandjaieravi/infra/unitsync-aws-infra/bootstrap
+cd ~/infra/unitsync-aws-infra/bootstrap
 export AWS_PROFILE=unitsync-staging-admin
 tofu init
 tofu plan -var-file=staging.tfvars.example
@@ -216,17 +216,17 @@ tofu apply -var-file=staging.tfvars.example
 Bootstrap shared before any workload backend service depends on ECR:
 
 ```bash
-cd /Users/sandjaieravi/infra/unitsync-aws-infra/bootstrap
+cd ~/infra/unitsync-aws-infra/bootstrap
 export AWS_PROFILE=unitsync-shared-admin
 tofu init
-tofu plan -var-file=shared.tfvars.example
-tofu apply -var-file=shared.tfvars.example
+tofu plan -var-file=shared.tfvars
+tofu apply -var-file=shared.tfvars
 ```
 
 Bootstrap production state early, but do not apply production workloads:
 
 ```bash
-cd /Users/sandjaieravi/infra/unitsync-aws-infra/bootstrap
+cd ~/infra/unitsync-aws-infra/bootstrap
 export AWS_PROFILE=unitsync-production-admin
 tofu init
 tofu plan -var-file=production.tfvars.example
@@ -296,7 +296,7 @@ Production decisions:
 Plan staging:
 
 ```bash
-cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/network
+cd ~/infra/unitsync-aws-infra/envs/staging/network
 export AWS_PROFILE=unitsync-staging-admin
 terragrunt init
 terragrunt plan
@@ -311,7 +311,7 @@ terragrunt apply
 Production plan only:
 
 ```bash
-cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/production/network
+cd ~/infra/unitsync-aws-infra/envs/production/network
 export AWS_PROFILE=unitsync-production-admin
 INFRA_LOCAL_MODULES=true terragrunt plan
 ```
@@ -364,7 +364,7 @@ docs-site.unitsync.one
 Plan and apply staging certificates:
 
 ```bash
-cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/certificates
+cd ~/infra/unitsync-aws-infra/envs/staging/certificates
 export AWS_PROFILE=unitsync-staging-admin
 terragrunt init
 terragrunt plan
@@ -410,7 +410,7 @@ Implementation note:
 Plan and apply staging:
 
 ```bash
-cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/postgres
+cd ~/infra/unitsync-aws-infra/envs/staging/postgres
 export AWS_PROFILE=unitsync-staging-admin
 terragrunt init
 terragrunt plan
@@ -420,7 +420,7 @@ terragrunt apply
 Production plan only:
 
 ```bash
-cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/production/postgres
+cd ~/infra/unitsync-aws-infra/envs/production/postgres
 export AWS_PROFILE=unitsync-production-admin
 INFRA_LOCAL_MODULES=true terragrunt plan
 ```
@@ -446,7 +446,7 @@ Implementation scope:
 Plan and apply staging:
 
 ```bash
-cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/cache
+cd ~/infra/unitsync-aws-infra/envs/staging/cache
 export AWS_PROFILE=unitsync-staging-admin
 terragrunt init
 terragrunt plan
@@ -456,7 +456,7 @@ terragrunt apply
 Production plan only:
 
 ```bash
-cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/production/cache
+cd ~/infra/unitsync-aws-infra/envs/production/cache
 export AWS_PROFILE=unitsync-production-admin
 INFRA_LOCAL_MODULES=true terragrunt plan
 ```
@@ -498,7 +498,7 @@ us-stg-ap-south-1-s3-reports-reg-01
 Apply staging:
 
 ```bash
-cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/storage
+cd ~/infra/unitsync-aws-infra/envs/staging/storage
 export AWS_PROFILE=unitsync-staging-admin
 terragrunt init
 terragrunt plan
@@ -529,7 +529,7 @@ Implementation scope:
 Apply shared registry:
 
 ```bash
-cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/shared/registry
+cd ~/infra/unitsync-aws-infra/envs/shared/registry
 export AWS_PROFILE=unitsync-shared-admin
 terragrunt init
 terragrunt plan
@@ -575,7 +575,7 @@ Implementation scope:
 Apply staging:
 
 ```bash
-cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/messaging
+cd ~/infra/unitsync-aws-infra/envs/staging/messaging
 export AWS_PROFILE=unitsync-staging-admin
 terragrunt init
 terragrunt plan
@@ -601,7 +601,7 @@ Implementation scope:
 Apply staging:
 
 ```bash
-cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/app-config
+cd ~/infra/unitsync-aws-infra/envs/staging/app-config
 export AWS_PROFILE=unitsync-staging-admin
 terragrunt init
 terragrunt plan
@@ -628,7 +628,7 @@ Implementation scope:
 Apply staging:
 
 ```bash
-cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/ingress
+cd ~/infra/unitsync-aws-infra/envs/staging/ingress
 export AWS_PROFILE=unitsync-staging-admin
 terragrunt init
 terragrunt plan
@@ -698,7 +698,7 @@ inbound            = ALB security group only
 Apply staging:
 
 ```bash
-cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/backend-service
+cd ~/infra/unitsync-aws-infra/envs/staging/backend-service
 export AWS_PROFILE=unitsync-staging-admin
 terragrunt init
 terragrunt plan
@@ -728,18 +728,18 @@ Implementation scope:
 Apply staging:
 
 ```bash
-cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/frontend-cac
+cd ~/infra/unitsync-aws-infra/envs/staging/frontend-cac
 export AWS_PROFILE=unitsync-staging-admin
 terragrunt init
 terragrunt plan
 terragrunt apply
 
-cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/frontend-platform
+cd ~/infra/unitsync-aws-infra/envs/staging/frontend-platform
 terragrunt init
 terragrunt plan
 terragrunt apply
 
-cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/frontend-docs
+cd ~/infra/unitsync-aws-infra/envs/staging/frontend-docs
 export AWS_PROFILE=unitsync-staging-admin
 terragrunt init
 terragrunt plan
@@ -749,16 +749,16 @@ terragrunt apply
 Then deploy frontend artifacts from the core repo:
 
 ```bash
-cd /Users/sandjaieravi/dev/unitsync
+cd ~/dev/unitsync
 npm run docs:build
 aws s3 sync docs-site/build/ s3://us-stg-ap-south-1-s3-docs-gbl-01/ --delete --profile unitsync-staging-admin
-aws cloudfront create-invalidation --distribution-id E2WU0QEFRWE8XP --paths "/*" --profile unitsync-staging-admin
+aws cloudfront create-invalidation --distribution-id EEXAMPLEDOCS01 --paths "/*" --profile unitsync-staging-admin
 ```
 
 Equivalent CAC and Platform Admin deploy processes should build their static artifacts and sync to their S3 origin buckets.
 
 **Staging status (2026-07-05):** `frontend-docs` is applied (`docs-site.stg.unitsync.one`,
-bucket `us-stg-ap-south-1-s3-docs-gbl-01`, distribution `E2WU0QEFRWE8XP`). Content
+bucket `us-stg-ap-south-1-s3-docs-gbl-01`, distribution `EEXAMPLEDOCS01`). Content
 sync from the core repo is still required before the site serves pages (empty origin
 returns 403).
 
@@ -824,7 +824,7 @@ Implementation scope
 Apply staging:
 
 ```bash
-cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/observability
+cd ~/infra/unitsync-aws-infra/envs/staging/observability
 export AWS_PROFILE=unitsync-staging-admin
 terragrunt init
 terragrunt plan
@@ -889,7 +889,7 @@ Checklist:
 Production plan commands:
 
 ```bash
-cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/production
+cd ~/infra/unitsync-aws-infra/envs/production
 export AWS_PROFILE=unitsync-production-admin
 
 cd network && terragrunt plan && cd ..
@@ -942,7 +942,7 @@ smoke tests
 Production apply commands should be executed one stack at a time:
 
 ```bash
-cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/production/network
+cd ~/infra/unitsync-aws-infra/envs/production/network
 export AWS_PROFILE=unitsync-production-admin
 terragrunt apply
 ```
@@ -965,23 +965,23 @@ Staging:
 ```bash
 export AWS_PROFILE=unitsync-shared-admin
 
-cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/shared/registry       && terragrunt plan
+cd ~/infra/unitsync-aws-infra/envs/shared/registry       && terragrunt plan
 
 export AWS_PROFILE=unitsync-staging-admin
 
-cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/network       && terragrunt plan
-cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/certificates && terragrunt plan
-cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/postgres      && terragrunt plan
-cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/cache         && terragrunt plan
-cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/storage       && terragrunt plan
-cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/messaging     && terragrunt plan
-cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/app-config    && terragrunt plan
-cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/ingress       && terragrunt plan
-cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/backend-service && terragrunt plan
-cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/frontend-cac  && terragrunt plan
-cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/frontend-platform && terragrunt plan
-cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/frontend-docs && terragrunt plan
-cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/observability && terragrunt plan
+cd ~/infra/unitsync-aws-infra/envs/staging/network       && terragrunt plan
+cd ~/infra/unitsync-aws-infra/envs/staging/certificates && terragrunt plan
+cd ~/infra/unitsync-aws-infra/envs/staging/postgres      && terragrunt plan
+cd ~/infra/unitsync-aws-infra/envs/staging/cache         && terragrunt plan
+cd ~/infra/unitsync-aws-infra/envs/staging/storage       && terragrunt plan
+cd ~/infra/unitsync-aws-infra/envs/staging/messaging     && terragrunt plan
+cd ~/infra/unitsync-aws-infra/envs/staging/app-config    && terragrunt plan
+cd ~/infra/unitsync-aws-infra/envs/staging/ingress       && terragrunt plan
+cd ~/infra/unitsync-aws-infra/envs/staging/backend-service && terragrunt plan
+cd ~/infra/unitsync-aws-infra/envs/staging/frontend-cac  && terragrunt plan
+cd ~/infra/unitsync-aws-infra/envs/staging/frontend-platform && terragrunt plan
+cd ~/infra/unitsync-aws-infra/envs/staging/frontend-docs && terragrunt plan
+cd ~/infra/unitsync-aws-infra/envs/staging/observability && terragrunt plan
 ```
 
 Production plan only until approval:
@@ -989,19 +989,19 @@ Production plan only until approval:
 ```bash
 export AWS_PROFILE=unitsync-production-admin
 
-cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/production/network       && terragrunt plan
-cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/production/certificates && terragrunt plan
-cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/production/postgres      && terragrunt plan
-cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/production/cache         && terragrunt plan
-cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/production/storage       && terragrunt plan
-cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/production/messaging     && terragrunt plan
-cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/production/app-config    && terragrunt plan
-cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/production/ingress       && terragrunt plan
-cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/production/backend-service && terragrunt plan
-cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/production/frontend-cac  && terragrunt plan
-cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/production/frontend-platform && terragrunt plan
-cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/production/frontend-docs && terragrunt plan
-cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/production/observability && terragrunt plan
+cd ~/infra/unitsync-aws-infra/envs/production/network       && terragrunt plan
+cd ~/infra/unitsync-aws-infra/envs/production/certificates && terragrunt plan
+cd ~/infra/unitsync-aws-infra/envs/production/postgres      && terragrunt plan
+cd ~/infra/unitsync-aws-infra/envs/production/cache         && terragrunt plan
+cd ~/infra/unitsync-aws-infra/envs/production/storage       && terragrunt plan
+cd ~/infra/unitsync-aws-infra/envs/production/messaging     && terragrunt plan
+cd ~/infra/unitsync-aws-infra/envs/production/app-config    && terragrunt plan
+cd ~/infra/unitsync-aws-infra/envs/production/ingress       && terragrunt plan
+cd ~/infra/unitsync-aws-infra/envs/production/backend-service && terragrunt plan
+cd ~/infra/unitsync-aws-infra/envs/production/frontend-cac  && terragrunt plan
+cd ~/infra/unitsync-aws-infra/envs/production/frontend-platform && terragrunt plan
+cd ~/infra/unitsync-aws-infra/envs/production/frontend-docs && terragrunt plan
+cd ~/infra/unitsync-aws-infra/envs/production/observability && terragrunt plan
 ```
 
 ## Change Control Rules

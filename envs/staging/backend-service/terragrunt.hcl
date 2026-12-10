@@ -40,8 +40,8 @@ dependency "app_config" {
 
   mock_outputs = {
     runtime_secret_name     = "/us/stg/backend/runtime"
-    runtime_secret_arn      = "arn:aws:secretsmanager:ap-south-1:928747699841:secret:/us/stg/backend/runtime-AbCdEf"
-    database_url_secret_arn = "arn:aws:secretsmanager:ap-south-1:928747699841:secret:/us/stg/backend/database-url-AbCdEf"
+    runtime_secret_arn      = "arn:aws:secretsmanager:ap-south-1:333333333333:secret:/us/stg/backend/runtime-AbCdEf"
+    database_url_secret_arn = "arn:aws:secretsmanager:ap-south-1:333333333333:secret:/us/stg/backend/database-url-AbCdEf"
     config_parameter_prefix = "/us/stg/backend/config"
     config_parameter_names = {
       WHATSAPP_PUBLIC_PHONE_E164 = "/us/stg/backend/config/WHATSAPP_PUBLIC_PHONE_E164"
@@ -62,7 +62,7 @@ dependency "postgres" {
 
   mock_outputs = {
     database_endpoint            = "us-stg-ap-south-1-rds-postgres-core-reg-01.placeholder.local"
-    database_password_secret_arn = "arn:aws:secretsmanager:ap-south-1:928747699841:secret:rds!cluster-stg-AbCdEf"
+    database_password_secret_arn = "arn:aws:secretsmanager:ap-south-1:333333333333:secret:rds!cluster-stg-AbCdEf"
   }
 }
 
@@ -71,7 +71,7 @@ dependency "cache" {
 
   mock_outputs = {
     redis_endpoint              = "us-stg-ap-south-1-elasticache-valkey-core-reg-01.placeholder.local"
-    redis_auth_token_secret_arn = "arn:aws:secretsmanager:ap-south-1:928747699841:secret:/us/stg/cache/valkey/auth-token-AbCdEf"
+    redis_auth_token_secret_arn = "arn:aws:secretsmanager:ap-south-1:333333333333:secret:/us/stg/cache/valkey/auth-token-AbCdEf"
   }
 }
 

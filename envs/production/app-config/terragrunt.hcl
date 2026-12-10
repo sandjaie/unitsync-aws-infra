@@ -12,7 +12,7 @@ dependency "postgres" {
 
   mock_outputs = {
     database_endpoint            = "us-prod-ap-south-1-rds-postgres-core-reg-01.placeholder.local"
-    database_password_secret_arn = "arn:aws:secretsmanager:ap-south-1:982503294631:secret:rds!cluster-prod-AbCdEf"
+    database_password_secret_arn = "arn:aws:secretsmanager:ap-south-1:444444444444:secret:rds!cluster-prod-AbCdEf"
   }
 }
 

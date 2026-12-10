@@ -1,19 +1,19 @@
 # UnitSync AWS Account Foundation
 
-**Status:** Account foundation partially completed
+**Public example.** Account numbers, root recovery mailboxes, operator names and the SSO portal below are fictional. Keep the populated account inventory in a private operator runbook.
 
 **Date:** 2026-06-23
 
 ## Recommended Account Model
 
-Use AWS Organizations with four accounts. These accounts have been created in the UnitSync AWS Organization:
+Use AWS Organizations with four accounts. The following fictional inventory illustrates the four account roles:
 
 | Account name          | Account ID     | Root email                          |
 | --------------------- | -------------- | ----------------------------------- |
-| `unitsync-management` | `793477409586` | `sandjaie.ravi@unitsync.one`        |
-| `unitsync-shared`     | `494506752611` | `sandjaie.ravi+shared@unitsync.one` |
-| `unitsync-staging`    | `928747699841` | `sandjaie.ravi+stg@unitsync.one`    |
-| `unitsync-production` | `982503294631` | `sandjaie.ravi+prod@unitsync.one`   |
+| `unitsync-management` | `111111111111` | `cloud-owner@example.com`        |
+| `unitsync-shared`     | `222222222222` | `cloud-owner+shared@example.com` |
+| `unitsync-staging`    | `333333333333` | `cloud-owner+stg@example.com`    |
+| `unitsync-production` | `444444444444` | `cloud-owner+prod@example.com`   |
 
 This is more setup than a single account, but the account boundary is the strongest protection against accidental production damage. It also keeps state, IAM roles, service quotas, budgets, and data isolated by environment.
 
@@ -30,20 +30,20 @@ No application workloads should run in the management account.
 
 ## Root User Email Convention
 
-AWS requires a unique root user email per account. UnitSync uses `@unitsync.one` plus addressing so all root mail delivers to one inbox while each account keeps a distinct root identity.
+AWS requires a unique root user email per account. UnitSync uses `@example.com` plus addressing so all root mail delivers to one inbox while each account keeps a distinct root identity.
 
 | Account    | Root email                          |
 | ---------- | ----------------------------------- |
-| Management | `sandjaie.ravi@unitsync.one`        |
-| Shared     | `sandjaie.ravi+shared@unitsync.one` |
-| Staging    | `sandjaie.ravi+stg@unitsync.one`    |
-| Production | `sandjaie.ravi+prod@unitsync.one`   |
+| Management | `cloud-owner@example.com`        |
+| Shared     | `cloud-owner+shared@example.com` |
+| Staging    | `cloud-owner+stg@example.com`    |
+| Production | `cloud-owner+prod@example.com`   |
 
-Sign up the management account first with `sandjaie.ravi@unitsync.one`, then create member accounts in AWS Organizations with the `+shared`, `+stg`, and `+prod` addresses.
+Sign up the management account first with `cloud-owner@example.com`, then create member accounts in AWS Organizations with the `+shared`, `+stg`, and `+prod` addresses.
 
-Daily operator access should use IAM Identity Center with user `sandjaie.ravi` and email `sandjaie.ravi@unitsync.one`, not the root users. The AWS access portal URL is `https://d-9f675509dc.awsapps.com/start/#/`. Root credentials are break-glass only: enable MFA on every root user, do not create root access keys, and store each root password in a password manager.
+Daily operator access should use IAM Identity Center with user `example.operator` and email `cloud-owner@example.com`, not the root users. The AWS access portal URL is `https://sso.example.com/start/#/`. Root credentials are break-glass only: enable MFA on every root user, do not create root access keys, and store each root password in a password manager.
 
-If plus addressing stops working on the mail host, replace the member-account addresses with dedicated aliases such as `aws-shared@unitsync.one` that forward to the same inbox.
+If plus addressing stops working on the mail host, replace the member-account addresses with dedicated aliases such as `aws-shared@example.com` that forward to the same inbox.
 
 ## Initial Setup Checklist
 
@@ -54,7 +54,7 @@ If plus addressing stops working on the mail host, replace the member-account ad
 5. Create the shared, staging, and production member accounts.
 6. Set account alternate contacts for billing, operations, and security.
 7. Enable IAM Identity Center. **Completed.**
-8. Create Identity Center user `sandjaie.ravi` with email `sandjaie.ravi@unitsync.one`. **Completed.**
+8. Create Identity Center user `example.operator` with email `cloud-owner@example.com`. **Completed.**
 9. Create Identity Center groups:
    - `UnitSyncAdmins`
    - `UnitSyncPowerUsers`

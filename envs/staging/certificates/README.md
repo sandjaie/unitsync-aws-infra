@@ -10,7 +10,7 @@ DNS validation records must be published in the **shared-account** Route 53 host
 
 ### Registrar cutover (Namecheap → Route 53)
 
-**Status (2026-07-01, done):** Nameservers for `unitsync.one` were switched at Namecheap to the shared-account Route 53 hosted zone (`Z05283552HR935E24242D`) and fully propagated the same day (confirmed `NS_FULLY_SWITCHED` against 8.8.8.8/1.1.1.1/9.9.9.9). Staging ACM certificates reached `ISSUED` after DNS validation. `unitsync.one` also hosts the live marketing site (Vercel) and company email (Zoho + Resend/SES); those Namecheap records were replicated into the Route 53 zone so the cutover is safe. Zoho (inbound mail) SPF lives at the apex and Resend (outbound app mail, via SES) SPF lives at the `send` subdomain, so there is no duplicate-SPF-per-host conflict:
+**Status (2026-07-01, done):** Nameservers for `unitsync.one` were switched at Namecheap to the shared-account Route 53 hosted zone (`ZEXAMPLE0000000000000`) and fully propagated the same day (confirmed `NS_FULLY_SWITCHED` against 8.8.8.8/1.1.1.1/9.9.9.9). Staging ACM certificates reached `ISSUED` after DNS validation. `unitsync.one` also hosts the live marketing site (Vercel) and company email (Zoho + Resend/SES); those Namecheap records were replicated into the Route 53 zone so the cutover is safe. Zoho (inbound mail) SPF lives at the apex and Resend (outbound app mail, via SES) SPF lives at the `send` subdomain, so there is no duplicate-SPF-per-host conflict:
 
 | Type | Name | Purpose |
 | --- | --- | --- |

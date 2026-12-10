@@ -11,8 +11,8 @@ dependency "registry" {
   config_path = "../../shared/registry"
 
   mock_outputs = {
-    repository_arn         = "arn:aws:ecr:ap-south-1:494506752611:repository/us-shared-ap-south-1-ecr-repository-backend-api-reg-01"
-    migrate_repository_arn = "arn:aws:ecr:ap-south-1:494506752611:repository/us-shared-ap-south-1-ecr-repository-migrate-reg-01"
+    repository_arn         = "arn:aws:ecr:ap-south-1:222222222222:repository/us-shared-ap-south-1-ecr-repository-backend-api-reg-01"
+    migrate_repository_arn = "arn:aws:ecr:ap-south-1:222222222222:repository/us-shared-ap-south-1-ecr-repository-migrate-reg-01"
   }
 }
 
@@ -20,13 +20,13 @@ dependency "backend_service" {
   config_path = "../backend-service"
 
   mock_outputs = {
-    ecs_cluster_arn        = "arn:aws:ecs:ap-south-1:928747699841:cluster/us-stg-ap-south-1-ecs-cluster-main-reg-01"
-    ecs_service_arn        = "arn:aws:ecs:ap-south-1:928747699841:service/us-stg-ap-south-1-ecs-cluster-main-reg-01/us-stg-ap-south-1-ecs-service-backend-api-reg-01"
+    ecs_cluster_arn        = "arn:aws:ecs:ap-south-1:333333333333:cluster/us-stg-ap-south-1-ecs-cluster-main-reg-01"
+    ecs_service_arn        = "arn:aws:ecs:ap-south-1:333333333333:service/us-stg-ap-south-1-ecs-cluster-main-reg-01/us-stg-ap-south-1-ecs-service-backend-api-reg-01"
     backend_task_family    = "us-stg-ap-south-1-ecs-task-backend-api-reg-01"
     flyway_task_family     = "us-stg-ap-south-1-ecs-task-flyway-migrate-reg-01"
-    ecs_execution_role_arn = "arn:aws:iam::928747699841:role/us-stg-ap-south-1-iam-role-ecs-execution-reg-01"
-    ecs_task_role_arn      = "arn:aws:iam::928747699841:role/us-stg-ap-south-1-iam-role-ecs-task-reg-01"
-    backend_log_group_arn  = "arn:aws:logs:ap-south-1:928747699841:log-group:/ecs/us-stg-ap-south-1-backend-api"
+    ecs_execution_role_arn = "arn:aws:iam::333333333333:role/us-stg-ap-south-1-iam-role-ecs-execution-reg-01"
+    ecs_task_role_arn      = "arn:aws:iam::333333333333:role/us-stg-ap-south-1-iam-role-ecs-task-reg-01"
+    backend_log_group_arn  = "arn:aws:logs:ap-south-1:333333333333:log-group:/ecs/us-stg-ap-south-1-backend-api"
   }
 }
 
@@ -39,7 +39,7 @@ dependency "backend_service" {
 #
 #   mock_outputs = {
 #     bucket_name      = "us-stg-ap-south-1-s3-cac-gbl-01"
-#     distribution_arn = "arn:aws:cloudfront::928747699841:distribution/E123CACSTAGING"
+#     distribution_arn = "arn:aws:cloudfront::333333333333:distribution/E123CACSTAGING"
 #   }
 # }
 #
@@ -48,7 +48,7 @@ dependency "backend_service" {
 #
 #   mock_outputs = {
 #     bucket_name      = "us-stg-ap-south-1-s3-platform-admin-gbl-01"
-#     distribution_arn = "arn:aws:cloudfront::928747699841:distribution/E123PLATSTAGING"
+#     distribution_arn = "arn:aws:cloudfront::333333333333:distribution/E123PLATSTAGING"
 #   }
 # }
 #
@@ -57,7 +57,7 @@ dependency "backend_service" {
 #
 #   mock_outputs = {
 #     bucket_name      = "us-stg-ap-south-1-s3-docs-gbl-01"
-#     distribution_arn = "arn:aws:cloudfront::928747699841:distribution/E123DOCSSTAGING"
+#     distribution_arn = "arn:aws:cloudfront::333333333333:distribution/E123DOCSSTAGING"
 #   }
 # }
 
