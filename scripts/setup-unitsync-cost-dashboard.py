@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 import uuid
@@ -27,9 +28,6 @@ DASHBOARD_DESCRIPTION = (
 )
 REGION = "us-east-1"
 
-SHARED_ACCOUNT_ID = "494506752611"
-STAGING_ACCOUNT_ID = "928747699841"
-PRODUCTION_ACCOUNT_ID = "982503294631"
 
 
 def widget_id() -> str:
@@ -89,14 +87,18 @@ def dashboard_payload() -> dict[str, Any]:
     workload_accounts_filter = {
         "dimensions": {
             "key": "LINKED_ACCOUNT",
-            "values": [SHARED_ACCOUNT_ID, STAGING_ACCOUNT_ID, PRODUCTION_ACCOUNT_ID],
+            "values": [
+                os.environ["UNITSYNC_SHARED_ACCOUNT_ID"],
+                os.environ["UNITSYNC_STAGING_ACCOUNT_ID"],
+                os.environ["UNITSYNC_PRODUCTION_ACCOUNT_ID"],
+            ],
             "matchOptions": ["EQUALS"],
         }
     }
     staging_filter = {
         "dimensions": {
             "key": "LINKED_ACCOUNT",
-            "values": [STAGING_ACCOUNT_ID],
+            "values": [os.environ["UNITSYNC_STAGING_ACCOUNT_ID"]],
             "matchOptions": ["EQUALS"],
         }
     }

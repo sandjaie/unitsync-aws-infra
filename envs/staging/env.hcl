@@ -21,7 +21,7 @@ locals {
   docs_domain_name  = "docs-site.stg.unitsync.one"
 
   # Shared-account Route 53 hosted zone for unitsync.one (see certificates README).
-  route53_hosted_zone_id = "Z05283552HR935E24242D"
+  route53_hosted_zone_id = get_env("UNITSYNC_ROUTE53_ZONE_ID")
   shared_dns_aws_profile = "unitsync-shared-admin"
 
   network_cidr = "10.10.0.0/16"

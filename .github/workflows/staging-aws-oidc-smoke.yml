@@ -16,21 +16,22 @@ jobs:
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
+          mask-aws-account-id: true
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
           aws-region: ap-south-1
           role-session-name: github-actions-staging-oidc-smoke
 
       - name: Verify caller identity
+        env:
+          EXPECTED_ACCOUNT: ${{ vars.UNITSYNC_STAGING_ACCOUNT_ID }}
         run: |
-          aws sts get-caller-identity
           ACCOUNT_ID="$(aws sts get-caller-identity --query Account --output text)"
-          if [ "$ACCOUNT_ID" != "928747699841" ]; then
-            echo "Expected staging account 928747699841, got $ACCOUNT_ID"
+          if [ "$ACCOUNT_ID" != "$EXPECTED_ACCOUNT" ]; then
+            echo "Unexpected staging account"
             exit 1
           fi
 
       - name: Verify assumed role ARN
         run: |
           ROLE_ARN="$(aws sts get-caller-identity --query Arn --output text)"
-          echo "Assumed: $ROLE_ARN"
           echo "$ROLE_ARN" | grep -q "us-stg-ap-south-1-iam-role-github-actions-cicd-reg-01"

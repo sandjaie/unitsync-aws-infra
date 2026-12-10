@@ -29,10 +29,10 @@ Staging is not used continuously. Always-on Fargate and RDS still bill when idle
 
 | `--env` | Account ID | Default profile | Soft-pause |
 | --- | --- | --- | --- |
-| `staging` | `928747699841` | `unitsync-staging-admin` | Supported |
-| `production` | `982503294631` | `unitsync-production-admin` | Refused |
-| `shared` | `494506752611` | `unitsync-shared-admin` | Refused (nothing to pause) |
-| `management` | `793477409586` | `unitsync-management-admin` | Refused |
+| `staging` | `333333333333` | `unitsync-staging-admin` | Supported |
+| `production` | `444444444444` | `unitsync-production-admin` | Refused |
+| `shared` | `222222222222` | `unitsync-shared-admin` | Refused (nothing to pause) |
+| `management` | `111111111111` | `unitsync-management-admin` | Refused |
 
 Profile overrides (optional):
 
@@ -133,7 +133,7 @@ No mutations. Print a readable panel:
 ────────────────────────────────────────────────────────
  UnitSync cost pause · staging
 ────────────────────────────────────────────────────────
- Account   928747699841
+ Account   333333333333
  Profile   unitsync-staging-admin
  Region    ap-south-1
  Mode      PAUSED

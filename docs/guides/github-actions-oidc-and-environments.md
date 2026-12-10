@@ -116,15 +116,15 @@ OIDC trust is **per workload account**, not in the shared account:
 
 | AWS account | Account ID | OIDC stack | GitHub Environment |
 | --- | --- | --- | --- |
-| `unitsync-staging` | `928747699841` | `envs/staging/github-oidc` | `staging` |
-| `unitsync-production` | `982503294631` | `envs/production/github-oidc` (deferred) | `production` (deferred) |
+| `unitsync-staging` | `333333333333` | `envs/staging/github-oidc` | `staging` |
+| `unitsync-production` | `444444444444` | `envs/production/github-oidc` (deferred) | `production` (deferred) |
 
 Each account gets its own:
 
 - IAM OIDC provider for `https://token.actions.githubusercontent.com`
 - IAM role trusted only by jobs from the matching GitHub Environment
 
-The shared account (`494506752611`) hosts ECR and DNS, but not these CI/CD assume roles.
+The shared account (`222222222222`) hosts ECR and DNS, but not these CI/CD assume roles.
 
 ### CLI profiles
 
@@ -132,15 +132,15 @@ Use named AWS CLI profiles on every command. Do not rely on the default profile.
 
 | Profile | Account | Use for OIDC setup |
 | --- | --- | --- |
-| `unitsync-staging-admin` | Staging (`928747699841`) | Staging OIDC plan/apply/output |
-| `unitsync-production-admin` | Production (`982503294631`) | Production OIDC (deferred) |
+| `unitsync-staging-admin` | Staging (`333333333333`) | Staging OIDC plan/apply/output |
+| `unitsync-production-admin` | Production (`444444444444`) | Production OIDC (deferred) |
 
 Log in before running commands:
 
 ```bash
 aws sso login --profile unitsync-staging-admin
 aws sts get-caller-identity --profile unitsync-staging-admin
-# Expected Account: 928747699841
+# Expected Account: 333333333333
 ```
 
 ## Repository layout
@@ -217,13 +217,13 @@ Progress for the wider account setup is tracked in [aws-account-setup-tracker.ht
 ### 1. Plan and apply staging OIDC
 
 ```bash
-cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/github-oidc
+cd ~/infra/unitsync-aws-infra/envs/staging/github-oidc
 AWS_PROFILE=unitsync-staging-admin terragrunt init
 AWS_PROFILE=unitsync-staging-admin terragrunt plan
 AWS_PROFILE=unitsync-staging-admin terragrunt apply
 ```
 
-Review the plan before apply. Expected creates in account `928747699841`:
+Review the plan before apply. Expected creates in account `333333333333`:
 
 - 1 IAM OIDC provider
 - 1 IAM role: `us-stg-ap-south-1-iam-role-github-actions-cicd-reg-01`
@@ -232,7 +232,7 @@ Review the plan before apply. Expected creates in account `928747699841`:
 ### 2. Capture staging role ARN
 
 ```bash
-cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/staging/github-oidc
+cd ~/infra/unitsync-aws-infra/envs/staging/github-oidc
 AWS_PROFILE=unitsync-staging-admin terragrunt output -raw role_arn
 ```
 
@@ -324,12 +324,12 @@ AWS_PROFILE=unitsync-staging-admin aws iam get-role \
 Smoke-test workflow: `.github/workflows/staging-aws-oidc-smoke.yml` (manual `workflow_dispatch`). Confirm OIDC permissions and environment binding:
 
 ```bash
-cd /Users/sandjaieravi/infra/unitsync-aws-infra
+cd ~/infra/unitsync-aws-infra
 rg -n "id-token:\\s*write|environment:\\s*staging|configure-aws-credentials" .github/workflows
 ```
 
 - Run **Actions → staging-aws-oidc-smoke → Run workflow** after merge.
-- Confirm `aws sts get-caller-identity` in the job shows account `928747699841`.
+- Confirm `aws sts get-caller-identity` in the job shows account `333333333333`.
 - Confirm the assumed role ARN matches the staging CI/CD role.
 
 ## Troubleshooting
@@ -351,12 +351,12 @@ When production CI/CD is intentionally approved:
 ### 1. Plan (required first)
 
 ```bash
-cd /Users/sandjaieravi/infra/unitsync-aws-infra/envs/production/github-oidc
+cd ~/infra/unitsync-aws-infra/envs/production/github-oidc
 AWS_PROFILE=unitsync-production-admin terragrunt init
 AWS_PROFILE=unitsync-production-admin terragrunt plan
 ```
 
-Stop and review. Confirm account `982503294631` and role name `us-prod-ap-south-1-iam-role-github-actions-cicd-reg-01`.
+Stop and review. Confirm account `444444444444` and role name `us-prod-ap-south-1-iam-role-github-actions-cicd-reg-01`.
 
 ### 2. Apply (explicit approval required)
 

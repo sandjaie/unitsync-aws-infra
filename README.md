@@ -42,6 +42,13 @@ The snapshots do not configure a working local backend automatically, and bootst
 
 The remaining sections describe the pre-teardown design and workflows.
 
+Public portfolio example. The account inventory and setup tracker use fictional identities.
+For a deployment, set `UNITSYNC_STAGING_ACCOUNT_ID`, `UNITSYNC_PRODUCTION_ACCOUNT_ID`,
+`UNITSYNC_SHARED_ACCOUNT_ID`, `UNITSYNC_MANAGEMENT_ACCOUNT_ID` and
+`UNITSYNC_ROUTE53_ZONE_ID` from your private inventory. The staging OIDC smoke workflow
+reads `UNITSYNC_STAGING_ACCOUNT_ID` from GitHub environment variables. For bootstrap,
+copy the example tfvars to a private file and fill in the intended reader accounts.
+
 Original intent:
 
 - Build both `staging` and `production` infrastructure code from day one.
@@ -162,7 +169,7 @@ tofu apply -var-file=staging.tfvars.example
 
 Run the same bootstrap flow with `production.tfvars.example` in the production account before production planning. The Terragrunt backend uses OpenTofu S3-native lockfiles, so use OpenTofu `>= 1.10`; do not operate this state with Terraform CLI.
 
-Run `bootstrap/shared.tfvars.example` in the shared account before applying `envs/shared/registry`, because staging and production backend services consume the shared ECR repository URL.
+Copy `bootstrap/shared.tfvars.example` to `bootstrap/shared.tfvars`, fill in the reader account IDs, and run bootstrap in the shared account before applying `envs/shared/registry`, because staging and production backend services consume the shared ECR repository URL.
 
 ## Pre-Commit
 

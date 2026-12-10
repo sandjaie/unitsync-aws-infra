@@ -20,7 +20,7 @@ locals {
   admin_domain_name = "platform.unitsync.one"
   docs_domain_name  = "docs-site.unitsync.one"
 
-  route53_hosted_zone_id = "Z05283552HR935E24242D"
+  route53_hosted_zone_id = get_env("UNITSYNC_ROUTE53_ZONE_ID")
   shared_dns_aws_profile = "unitsync-shared-admin"
 
   network_cidr = "10.20.0.0/16"

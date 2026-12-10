@@ -2,7 +2,7 @@
 
 > **Retired on 23 October 2026:** Paid staging application resources and the remote-state bucket were deleted. Free foundations and the shared website/email DNS zone were retained. The deployment and pause/resume instructions below are historical. See the [teardown record](../../README.md#project-retired--teardown-on-23-october-2026); do not redeploy without a new explicit request.
 
-Terragrunt stacks for the **unitsync-staging** account (`928747699841`). State bucket: `us-tfstate-stg-ap-south-1-reg-01`.
+Terragrunt stacks for the **unitsync-staging** account (`333333333333`). State bucket: `us-tfstate-stg-ap-south-1-reg-01`.
 
 Domain: `stg.unitsync.one` (see `env.hcl` for API, CAC, platform, and docs hostnames).
 

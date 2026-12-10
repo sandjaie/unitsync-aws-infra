@@ -102,7 +102,7 @@ Deploy command shape:
 cd ~/dev/unitsync
 npm run docs:build
 aws s3 sync docs-site/build/ s3://us-stg-ap-south-1-s3-docs-gbl-01/ --delete --profile unitsync-staging-admin
-aws cloudfront create-invalidation --distribution-id E2WU0QEFRWE8XP --paths "/*" --profile unitsync-staging-admin
+aws cloudfront create-invalidation --distribution-id EEXAMPLEDOCS01 --paths "/*" --profile unitsync-staging-admin
 aws cloudfront create-invalidation --distribution-id <docs_distribution_id> --paths "/*"
 ```
 

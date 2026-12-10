@@ -24,19 +24,19 @@ Use four AWS accounts:
 
 | Account                            | Account ID     | Responsibility                                                        |
 | ---------------------------------- | -------------- | --------------------------------------------------------------------- |
-| Management (`unitsync-management`) | `793477409586` | AWS Organizations, billing, IAM Identity Center                       |
-| Shared (`unitsync-shared`)         | `494506752611` | Route 53 hosted zone, shared ECR repository, future shared primitives |
-| Staging (`unitsync-staging`)       | `928747699841` | All `stg` workload resources and staging state                        |
-| Production (`unitsync-production`) | `982503294631` | All `prod` workload resources and production state                    |
+| Management (`unitsync-management`) | `111111111111` | AWS Organizations, billing, IAM Identity Center                       |
+| Shared (`unitsync-shared`)         | `222222222222` | Route 53 hosted zone, shared ECR repository, future shared primitives |
+| Staging (`unitsync-staging`)       | `333333333333` | All `stg` workload resources and staging state                        |
+| Production (`unitsync-production`) | `444444444444` | All `prod` workload resources and production state                    |
 
-Root user emails (unique per account; daily access uses IAM Identity Center user `sandjaie.ravi` with `sandjaie.ravi@unitsync.one`; AWS access portal: `https://d-9f675509dc.awsapps.com/start/#/`):
+Root user emails (unique per account; daily access uses IAM Identity Center user `example.operator` with `cloud-owner@example.com`; AWS access portal: `https://sso.example.com/start/#/`):
 
 | Account    | Root email                          |
 | ---------- | ----------------------------------- |
-| Management | `sandjaie.ravi@unitsync.one`        |
-| Shared     | `sandjaie.ravi+shared@unitsync.one` |
-| Staging    | `sandjaie.ravi+stg@unitsync.one`    |
-| Production | `sandjaie.ravi+prod@unitsync.one`   |
+| Management | `cloud-owner@example.com`        |
+| Shared     | `cloud-owner+shared@example.com` |
+| Staging    | `cloud-owner+stg@example.com`    |
+| Production | `cloud-owner+prod@example.com`   |
 
 See `docs/design/aws-account-foundation.md` for signup order and root-user guardrails.
 
